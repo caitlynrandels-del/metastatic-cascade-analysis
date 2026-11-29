@@ -1,0 +1,1 @@
+cd /workspace/study-writeup/v5 && rm -f build_v5.py && cat build_v5_part1.py build_v5_part2.py build_v5_part3.py build_v5_part4.py build_v5_part5.py > build_v5.py && python3 build_v5.py 2>&1 | grep -v Warning | tail -${1:-6} | cut -c1-${2:-500}

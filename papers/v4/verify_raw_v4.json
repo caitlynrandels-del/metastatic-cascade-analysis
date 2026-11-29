@@ -1,0 +1,19 @@
+{
+ "n_runs": 1210000,
+ "conservation_violations": 0,
+ "overt_split_violations": 0,
+ "flags_false": 0,
+ "levy_eq_event_weights_violations": 0,
+ "conditions_matched": 484,
+ "conditions_in_summary": 484,
+ "max_abs_diff[shed_mean_x]": 0.0,
+ "max_abs_diff[dorm_alive_mean]": 0.0,
+ "max_abs_diff[overt_mean_x]": 0.0,
+ "max_abs_diff[p_overt_any]": 0.0,
+ "max_abs_diff[p_dorm_any]": 0.0,
+ "max_abs_diff[p_eliminated]": 0.0,
+ "seed_sets_identical_across_conditions": true,
+ "unique_condition_labels": 461,
+ "recon_checked_total": 19360,
+ "recon_inconsistent_total": 0
+}
