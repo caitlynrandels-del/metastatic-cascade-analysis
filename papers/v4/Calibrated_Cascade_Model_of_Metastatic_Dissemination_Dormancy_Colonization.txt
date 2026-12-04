@@ -1,0 +1,969 @@
+  Calibration of a stochastic cascade model of metastatic dissemination,
+  dormancy and colonization to public cohort data: stage-specific dose–
+             response, interaction and onset-timing analysis
+                                               Caitlyn Randels
+                                       Manuscript prepared November 2026
+
+Abstract
+Background. Metastatic spread is inefficient: most disseminated cells are lost and a minority persist in a
+dormant state before outgrowth. Quantitative statements about which stage of this cascade governs the
+eventual burden depend on how stage-specific rates are calibrated to cohort data.
+Methods. An agent-based, discrete-time stochastic cascade model (shedding, circulation, arrest, establishment,
+dormancy, reawakening, colonization; 120 monthly steps) was calibrated to published cohort and experimental
+data for five tumor types (prostate, ER+ breast, lung, melanoma, colorectal). Targets were 10-year or 5-year
+cumulative incidence of distant disease, bone-marrow disseminated-tumor-cell prevalence, circulation loss,
+and organ-involvement shares from MSK-MET (alternatively Swedish registry weights). Eight model
+parameters were perturbed singly and in combination across 484 conditions × 2,500 runs (1,210,000 runs).
+Wilson 95% confidence intervals and a Bliss-type independence ratio were used.
+Results. Calibration reproduced all four incidence targets within their stated ranges (prostate 10-year 4.57% vs
+4.4%) and breast bone-marrow prevalence (30.4% vs 30.6%) but not the ever-dormant fraction (28.5% vs
+36.1%). Mean shedding was 2.554 cells per run. At baseline, 19.5% of runs developed an overt lesion, 27.2%
+retained a dormant cell, and 60.0% had neither. Raising the establishment-checkpoint threshold from 0.65 to
+0.80 gave 96.8% of runs with neither; reducing shedding to ×0.10 or global organ permissiveness to ×0.10 also
+met the dual criterion, whereas circulating-cell clearance, preferred-organ permissiveness, dormancy
+maintenance and colonization barrier did not. Of 112 two-parameter conditions, 28 met the dual criterion (8
+without a checkpoint change). Starting a six-parameter bundle at month 1 versus month 108 gave 99.6% versus
+69.8% of runs with neither. Relative to an earlier hand-set parameterization of the same model, calibration
+changed baseline shedding from 239.9 to 2.554 cells per run and reversed the ranking of tumor types by overt
+incidence.
+Conclusions. Cumulative-incidence data constrain the overall probability of overt disease but not its
+decomposition into shedding, clearance and colonization efficiency, so stage-specific conclusions are
+conditional on calibration. Establishment-stage parameters and parameters acting before cells commit to a
+distant organ produced the largest and most onset-sensitive effects under both parameterizations.
+Keywords: metastasis; dormancy; disseminated tumor cells; organotropism; agent-based model; stochastic
+simulation; model calibration; identifiability; mathematical oncology
+
+1. Introduction
+Metastasis is commonly decomposed into release of cells from a primary tumor, survival in the circulation,
+arrest and establishment in a distant organ, a period of dormancy of variable length, and outgrowth [1–3].
+Three quantitative regularities recur in experimental and clinical data. First, the process is inefficient: in an
+intraportal injection model, 82.1% of injected melanoma cells extravasated, yet only 0.018% formed
+macroscopic tumors after 13 days, and 36.1% persisted as solitary non-proliferating cells [4]. Second,
+disseminated cells can persist for long periods: bone-marrow micrometastasis was detected in 30.6% of 4,703
+patients with stage I–III breast cancer [5], circulating tumor cells were detected 7–22 years after mastectomy in
+
+
+
+                                                       1
+a selected series [6], and distant recurrence in ER-positive breast cancer continues at a steady rate between
+years 5 and 20 [7]. Third, tumor types differ in the organs in which overt metastases are recorded [8,9].
+Mechanistic mathematical models are used to ask which stage of this cascade most strongly shapes the overall
+burden of disseminated disease [10,11]. A recurrent difficulty is that the rates in such models are rarely
+measured directly. Cohort data typically constrain the cumulative incidence of overt disease and the
+distribution of involved organs, whereas stage-specific quantities such as shedding rate, per-cell colonization
+efficiency and clearance rates enter through products that cohort data cannot separate.
+This study reports the calibration of a stochastic cascade model to public cohort and experimental data for five
+tumor types, and a systematic dose–response, interaction and onset-timing analysis of eight model parameters
+under the calibrated parameterization. The same model had previously been run with hand-set rates (1,210,000
+runs in each study); the contrast between the two parameterizations is used to assess how much of the stage-
+specific behavior is determined by calibration. The questions are (i) how well the model reproduces the
+calibration targets and which targets it cannot reach; (ii) which single parameters bring the probability of overt
+disease and of residual dormant cells below prespecified criteria; (iii) how combinations of parameters interact;
+(iv) how the effect of a perturbation depends on its time of onset; and (v) which conclusions are stable between
+parameterizations.
+
+2. Methods
+2.1 Model
+Each run simulates one hypothetical non-metastatic primary tumor over 120 monthly steps (month 0
+corresponds to diagnosis). Cells are released from the primary continuously; the number released in each
+month is Poisson with mean s·m, where s is the base shedding rate and m a multiplier (default 1). Each cell
+carries three fixed attributes drawn uniformly at random: an epigenetic-state variable in [0,1], an immune-
+evasion value in [0.3, 0.7] and a fitness value in [0,1]. A cell is in one of the states circulating, dormant, overt
+(an established lesion), cleared, or lost at failed seeding.
+In each month, a circulating cell is cleared with probability c·m_c·(1 − 0.5·e), where c is the base circulating
+clearance probability, m_c a multiplier and e the cell’s normalized immune-evasion value (probability capped
+at 0.99). A surviving circulating cell arrests with probability a (1.0 in the calibrated model) in an organ drawn
+in proportion to the organ-permissiveness values of the tumor type. The arrested cell is then evaluated at an
+establishment checkpoint: a weighted four-feature score (weights 0.30, 0.25, 0.25, 0.20) combining the
+deviation of the cell’s epigenetic state from the population mean, agreement between its fitness and a load-
+dependent set-point, the average of its fitness and the permissiveness of the organ, and the proximity of its
+epigenetic state to the origin state (0.5). A score at or above the checkpoint threshold θ (default 0.65) commits
+the cell to seeding; a score from θ/2 to θ leaves the cell circulating, to be re-evaluated in the following month; a
+score below θ/2 removes the cell. A committed cell seeds the organ if the product of its fitness, organ
+permissiveness and a mixing term (0.55 + 0.45 × epigenetic state) reaches the seeding threshold; otherwise it is
+lost. Seeded cells become dormant with an initial depth of 0.8.
+Each month, a dormant cell is cleared with probability d·m_d·(1 − 0.5·e) (d the base dormant clearance
+probability, m_d a multiplier). Dormancy depth is restored toward 1 at a rate 0.25·k·(1 − depth), where k ∈
+[0,1] is the dormancy-maintenance strength (default 0). A surviving dormant cell attempts reawakening with
+probability min(1, x·epigenetic state·(1 − k)·(1.25 − depth)·(0.4 + organ permissiveness)), where x is a tumor-
+type-specific reawakening scale. A reawakening attempt passes through the same establishment checkpoint
+(outcomes: removal, hold, or commit). A committed cell halves its dormancy depth and colonizes the organ if
+its fitness-based value exceeds a colonization threshold (0.30 in the preferred organ, 0.42 elsewhere, plus an
+optional colonization barrier) and an acceptance draw (probability 0.65) succeeds; otherwise dormancy depth
+
+
+                                                         2
+increases by 0.2 and the cell remains dormant. The checkpoint threshold is raised by 0.2 when the number of
+live disseminated cells exceeds 40, and the set-point and score weights change when that number exceeds 64.
+Random draws are generated by a counter-based generator keyed by seed, cell identifier, month and event
+type, so that a cell’s fate does not depend on how cells are partitioned across processing units. Tumor-type-
+specific inputs are the organ-permissiveness values (four organs per type) and the reawakening scale x. The
+preferred organ is the organ with the highest permissiveness.
+
+2.2 Perturbed parameters and experiment design
+Eight parameters were perturbed (Table 1). A perturbation takes effect from a specified onset month (default
+month 1) and is otherwise neutral. Experiments were: single-parameter grids (55 conditions) and refined grids
+near transitions (47 conditions), which overlap at some values (84 unique single-parameter settings); onset
+series for six single perturbations and one six-parameter bundle at onset months 1, 6, 12, 24, 36, 60, 84 and
+108 (56 conditions); all pairs of parameters at moderate and strong settings in all four strength combinations
+(112 conditions); all triples at moderate and strong settings (112 conditions); and higher-order sets (all 70 four-
+parameter combinations and 21 five-parameter combinations at moderate strength, and the all-eight and all-
+seven-without-checkpoint sets at moderate and strong settings; 95 conditions). Each experiment also contained
+the unperturbed baseline. In total, 484 condition rows (461 unique labels, because the baseline and several grid
+points recur across experiments) were run, each with 500 seeds for each of the five tumor types (2,500 runs per
+condition; 1,210,000 runs). Seeds were identical across conditions, so comparisons between conditions are
+paired. Pooled proportions are unweighted averages over the five tumor types.
+Table 1. Perturbed parameters.
+ Parameter (identifier)            Definition                              Neutral value             Single-parameter grid
+ Shedding-rate multiplier          Multiplier on the monthly               1                         0–0.75 (13 values)
+ (shed_mult)                       Poisson shedding mean
+ Circulating-cell clearance        Multiplier on circulating               1                         1.1–1.65 (6 values)
+ multiplier (circ_clear_mult)      clearance probability
+ Dormant-cell clearance            Multiplier on dormant clearance         1                         2–100 (9 values)
+ multiplier (dorm_clear_mult)      probability
+ Dormancy-maintenance strength     Restores dormancy depth and             0                         0.2–1 (11 values)
+ (dorm_maintenance)                scales down reawakening
+ Global organ-permissiveness       Multiplier on all organ-                1                         0.1–0.9 (13 values)
+ scale (organ_perm_scale)          permissiveness values
+ Preferred-organ permissiveness    Additional multiplier on the            1                         0.2–0.9 (8 values)
+ scale (pref_perm_scale)           preferred organ only
+ Establishment-checkpoint          Establishment-checkpoint                0.65                      0.675–1.2 (13 values)
+ threshold (valuation_threshold)   threshold θ
+ Colonization barrier              Added to the colonization fitness       0                         0.05–0.7 (11 values)
+ (colonization_barrier)            threshold
+For pair, triple and higher-order sets, moderate/strong settings were: shedding ×0.5/×0.25; circulating clearance ×1.3/×1.65; dormant
+clearance ×5/×20; dormancy maintenance 0.5/0.9; global permissiveness ×0.6/×0.4; colonization barrier 0.2/0.5; checkpoint threshold
+0.75/0.85; preferred-organ permissiveness ×0.5/×0.3. The six-parameter moderate bundle comprised shedding ×0.5, circulating clearance
+×1.3, dormant clearance ×5, dormancy maintenance 0.5, global permissiveness ×0.7 and checkpoint threshold 0.75.
+
+2.3 Computational framework used as the method
+The model was implemented in the author’s Oroboro framework, a set of coordination and consistency
+components for agent-based simulation. Its components, with standard-terminology equivalents in parentheses,
+were as follows. The Nexus component (a coordination layer) holds registry, archive and telemetry records and
+exchanges a reduced summary of the live-cell state between processing units. State reduction and relay
+chunking (domain decomposition) divide the cells into K = 4 independent partitions (cell identifier modulo K),
+each of which sees only its own cells and the coordination-layer summary from the preceding month. The
+Levy ledger is an event-weighted activity score that assigns integer weights to event types (clearance +1,
+release from the primary +7, seeding failure +2, colonization +14, reawakening attempt +4); it is a conserved
+accounting quantity used for consistency checks and does not enter any transition probability. The Sky salience
+
+
+                                                                       3
+engine implements the establishment checkpoint described in §2.1 (commit, hold and removal bands at θ and
+θ/2). The homeostasis component implements the load-dependent elevation of the checkpoint threshold (+0.2
+above 40 live cells) and the associated set-point. A Genesis record stores the identity of the originating primary
+and requires every recorded cell history to trace to a release event. A two-layer mesh-consensus rule (an event
+ledger and a per-organ heat-trace field must agree) is required for each colonization to be retained. Delta
+reconciliation compares a whole-system run with a decomposed run of the same seed.
+Consistency checks built from these components were applied in every condition. In 40 paired runs per
+condition (8 seeds per tumor type), the same seed was simulated as a whole system and as a K = 4
+decomposition and compared on all state arrays, cell counts, the event-weighted score and a hash of the per-
+cell signature (19,360 paired runs in total). Separately, an isolation test withheld one partition’s summary from
+the coordination layer during months 20–60 in 100 seeds per tumor type, after which the run was replayed and
+compared. Event logs and critical-event chronicles were recorded for one audit seed per tumor type. The model
+code is unchanged between the earlier hand-set study and this one (SHA-256 5cef3c42…4bcb); only parameter
+values differ.
+
+2.4 Data sources and calibration
+A reference table of 143 quantities was compiled on 24 November 2026 from official statistical pages, an open
+cohort data file, open-access registry studies and published papers; each value was checked against the primary
+page, open file, PubMed record or PMC full text (136 entries were marked verified in some form and 6 were
+marked unverified and not used). Sources used for calibration were: MSK-MET site-involvement data [8]
+(25,775 samples; subtype-restricted cohorts: prostate adenocarcinoma, HR+/HER2− ductal breast, lung
+adenocarcinoma, cutaneous melanoma, microsatellite-stable colorectal; shares recomputed from the open
+clinical file); Swedish registry organ percentages [9,12]; the 10-year cumulative incidence of metastasis after
+radical prostatectomy [13]; the 20-year distant-recurrence risks in ER-positive breast cancer [7]; 5-year
+recurrence after complete resection of stage I–II lung cancer [14] and in stage I–III colorectal cancer [15];
+circulating tumor cell half-life [6]; bone-marrow micrometastasis prevalence [5]; and extravasation and
+solitary-cell persistence in an experimental model [4]. U.S. registry stage-at-diagnosis shares [16,17] (distant
+stage: prostate 9%, female breast 6%, lung 51%, melanoma 5%, colorectal 23%), circulating-cell detection
+frequencies [18] and a circulating-cell prognostic threshold [19] were compiled but not used as calibration
+targets (§5).
+Parameters were mapped to targets as follows (Table 2). Each run is treated as one non-metastatic primary at
+month 0. The shared shedding rate s was fitted so that the probability of at least one dormant cell alive at
+month 120 in the ER+ breast configuration equals the pooled bone-marrow prevalence of 30.6% (the same s
+applied to all five types; month-120 readout). The shared circulating clearance probability c was fitted so that
+the fraction of shed cells lost while circulating equals 0.179 (100% − 82.1% extravasated). The arrest
+probability was set to 1.0 because the reported circulating-cell half-life (1–2.4 h) is much shorter than the
+model time step. The seeding threshold was fitted toward a pooled ever-dormant fraction of 0.361 (the lower
+bound of 0 was reached). The reawakening scale x of each type was fitted so that the probability of at least one
+overt lesion by the stated horizon equals the incidence target. Preferred-organ permissiveness was fixed at 0.95
+for identifiability, and the permissiveness of each other organ was fitted so that the share of overt lesions in
+that organ equals the source involvement proportion renormalized over the four model organs (cap 0.931). The
+dormant clearance probability (0.01), the colonization and checkpoint thresholds, dormancy kinetics and event
+weights were not calibrated.
+Table 2. Calibration targets and their sources.
+ Quantity                          Value used                      Source                            Status
+ Prostate, cumulative metastasis   0.044 (range 0.035–0.055)       Stensland 2024 [13]: 4.4% after   Verified; post-prostatectomy
+ incidence, 10 y                                                   radical prostatectomy (VHA)       cohort
+
+
+
+                                                               4
+ ER+ breast, distant recurrence,   0.15 (0.087–0.27)                 Pan 2017 [7]: years 5–20 risks      Derived assumption
+ 10 y                                                                13–41% by tumor/nodal stratum
+ Lung, overt recurrence, 5 y       0.1646 (0.135–0.196)              Potter 2023 [14]: 20.1% 5-y         Derived
+                                                                     recurrence × 81.9% distant-
+                                                                     involving
+ Colorectal, recurrence, 5 y       0.116 (0.068–0.288)               Nors 2024 [15]: stage II colon      Assumption (recurrence not all
+                                                                     11.6%; range stage I colon to       distant)
+                                                                     stage III rectal
+ Melanoma incidence                None (reawakening scale =         No verified source                  Assumption
+                                   geometric mean of the other
+                                   four)
+ Dormant/disseminated cell         0.306                             Braun 2005 [5]: 30.6% of 4,703      Derived; month-120 mapping
+ prevalence, ER+ breast, month                                       (all subtypes)                      assumed
+ 120
+ Fraction of shed cells lost in    0.179                             Luzzi 1998 [4]: 82.1%               Derived; experimental
+ circulation                                                         extravasated (mouse)
+ Fraction of shed cells ever       0.361                             Luzzi 1998 [4]: 36.1% solitary at   Derived; experimental
+ dormant                                                             day 13 (mouse)
+ Arrest probability                1.0                               Meng 2004 [6]: circulating half-    Derived
+                                                                     life 1–2.4 h (5 patients)
+ Organ shares of overt lesions     Four-organ renormalized           MSK-MET [8] (main);                 Derived
+                                   involvement proportions           Riihimäki 2018 [9] (alternative)
+
+
+Calibration used ten damped fixed-point rounds (6,000 runs per tumor type per round) and a final evaluation of
+20,000 runs per tumor type. At each round, clipped multiplicative updates were applied to each fitted
+parameter in proportion to the ratio of target to model value (exponent 0.8–0.9 for incidence, shedding and
+circulation parameters; 0.35 for organ permissiveness). The main scenario used MSK-MET organ shares. An
+alternative scenario used Riihimäki organ percentages (extranodal involvement; prostate lymph was taken
+from MSK-MET because the registry reports extranodal sites only); it required adaptive damping (exponent
+0.2, halved when a type’s organ-share distance increased; 16 rounds) after a first attempt at higher damping
+oscillated for the prostate lung share. A sensitivity scenario held the shedding rate at the former value of 2.0
+per month and refitted the remaining parameters. Fit quality was summarized by target-versus-model error,
+Wilson intervals, and the total variation distance (TVD) between target and model organ-share distributions.
+
+2.5 Outcomes
+Outcomes were recorded at month 120: overt lesions (count and organ), dormant cells alive, circulating cells
+alive, cells cleared, and cells lost at seeding. Cell-number conservation (shed = cleared + lost + circulating +
+dormant + overt) was checked in every run. The primary composite outcome, “residual-free”, was no overt
+lesion and no dormant cell at month 120. Cells still circulating at month 120 were not counted as residual; the
+proportion with no live disseminated cell of any kind is reported separately. Prespecified criteria were: C1,
+probability of any overt lesion ≤ 0.01; C2, probability of any dormant cell at month 120 ≤ 0.10; the dual
+criterion, C1 and C2; and a strict criterion, probability of residual-free ≥ 0.99 with probability of any overt
+lesion ≤ 0.002. For a single-parameter grid, the threshold for a criterion is the mildest grid value that meets it.
+
+2.6 Statistics
+Proportions are reported with Wilson 95% confidence intervals (n = 2,500 for pooled conditions, 500 for single
+tumor types, 20,000 per type in calibration). Mean counts are reported with normal-approximation 95%
+intervals where stated. Homogeneity of baseline proportions across tumor types was tested with a Pearson χ²
+test (4 degrees of freedom). Intervals quantify Monte Carlo error only. Pairwise interaction was measured with
+a Bliss-type independence ratio: for parameters A and B with mean burden R (overt lesions or dormant cells
+per run), R_AB / (R_A·R_B / R_0), where R_0, R_A, R_B and R_AB are the baseline, single-parameter and
+combined conditions; ratios below 1 indicate a combined effect stronger than independent action and ratios
+above 1 a weaker one. Ratios were computed for the 98 of 112 two-parameter conditions with matching single-
+parameter conditions. For onset series, the half-benefit onset is the onset month at which the gain in the
+residual-free probability over the unperturbed baseline falls to half of its value at onset month 1 (linear
+
+                                                                 5
+interpolation between onset months). No hypothesis tests were used for comparisons between conditions, and
+no adjustment for multiplicity was made. All numbers were computed directly from the stored condition
+summaries and, for baseline, calibration and audit quantities, from per-run records; independent recomputation
+of six quantities (mean shed, mean dormant cells, mean overt lesions, P(any overt), P(any dormant),
+P(residual-free)) for every condition from the per-run records agreed exactly (maximum absolute difference 0
+in all 484 conditions).
+
+3. Results
+3.1 Calibration fit
+In the final evaluation of the main scenario (20,000 runs per type), the four incidence targets were reproduced
+within their stated ranges (Table 3; Figure 1A): prostate 0.0457 (95% CI 0.0428-0.0486) against 0.044; ER+
+breast 0.1455 (0.1407-0.1505) against 0.15; lung at 5 years 0.1572 (0.1522-0.1623) against 0.1646; and
+colorectal at 5 years 0.1115 (0.1073-0.1160) against 0.116. The largest absolute deviation from a point target
+was 0.0074. Lung incidence fell slightly below its point target because the fitted reawakening scale had
+reached the regime in which the monthly wake probability saturates at 1. The ER+ breast bone-marrow
+prevalence was 0.3043 (0.2979-0.3107) against 0.306, and the fraction of shed cells lost in circulation was
+0.1805 against 0.179.
+The model did not reach the ever-dormant target: 0.285 against 0.361, a plateau that persisted with the seeding
+threshold at its lower bound (0), because a share of arrested cells is removed at the establishment checkpoint
+before seeding. Organ-share distributions matched the MSK-MET proportions with TVD between 0.0064
+(colorectal) and 0.0188 (prostate); for 18 of 20 organ shares the source proportion lay inside the model’s 95%
+interval (exceptions: lung-cancer bone share 0.2907, interval 0.2811-0.3005, versus source 0.3093, with the
+fitted permissiveness at its cap; melanoma liver share 0.1970, interval 0.1861-0.2083, versus 0.2147; Figure 2).
+Because shedding is rare at the calibrated rate, a high per-cell probability of colonization is required to
+reproduce cohort incidence: overt lesions per shed cell were 0.0186 (prostate) to 0.1657 (lung), about 103- to
+921-fold above the experimental macroscopic-tumor yield of 1.8 × 10⁻⁴ per injected cell [4], a quantity that
+was not a calibration target. As a comparison not used in fitting, the model’s 5-year probability of an overt
+lesion in the prostate configuration was 0.0118 (95% CI 0.0104–0.0134) against a published 5-year cumulative
+metastasis incidence of 1.8% [13].
+Table 3. Calibration targets and fit (main scenario, 20,000 runs per tumor type).
+ Target                      Source value (range)     Model (95% CI)             Error                     Met
+ Prostate, P(overt) by 120   0.044 (0.035–0.055)      0.0457 (0.0428-0.0486)     +0.0017                   Yes
+ mo
+ ER+ breast, P(overt) by     0.15 (0.087–0.27)        0.1455 (0.1407-0.1505)     -0.0045                   Yes
+ 120 mo
+ Lung, P(overt) by 60 mo     0.1646 (0.135–0.196)     0.1572 (0.1522-0.1623)     -0.0074                   Yes
+ Colorectal, P(overt) by     0.116 (0.068–0.288)      0.1115 (0.1073-0.1160)     -0.0045                   Yes
+ 60 mo
+ ER+ breast, P(≥1            0.306                    0.3043 (0.2979-0.3107)     -0.0017                   Yes
+ dormant) at 120 mo
+ Pooled fraction lost in     0.179                    0.1805                     +0.0015                   Yes
+ circulation
+ Pooled fraction ever        0.361                    0.2850                     -0.0760                   No (structural ceiling)
+ dormant
+Organ-share total variation distance (TVD; 0 = exact): Prostate 0.0188; ER+ breast 0.0097; Lung 0.0186; Melanoma 0.0177; Colorectal
+0.0064.
+
+
+
+
+                                                                 6
+Figure 1. Calibration fit. (A) Cumulative incidence targets (diamonds; grey bars show the stated range) and model values (circles
+with Wilson 95% CIs). (B) Fractions of shed cells lost in circulation and ever dormant: target (diamond) and the main fit, the
+alternative-organ-weight fit and the fixed-shedding sensitivity fit (shedding rate fixed at 2.0, 94-fold higher). (C) Probability of at
+least one disseminated cell alive at month 120 for ER+ breast (Wilson 95% CIs).
+
+
+
+
+Figure 2. Distribution of overt lesions across organs: source proportions (grey; renormalized over the four model organs) and
+model values (colored; Wilson 95% CIs; 20,000 runs per type). Top row: MSK-MET weights (main scenario). Bottom row:
+Riihimäki registry weights (alternative scenario). TVD, total variation distance between source and model distributions.
+
+Table 4. Fitted parameter values.
+ Parameter                                     Hand-set                                    Calibrated (main)
+ Shedding rate s (per month)                   2                                           0.02121
+ Circulating clearance probability c (per      0.6                                         0.01213
+ month)
+ Arrest probability a                          0.5                                         1
+ Seeding threshold                             0.15                                        0
+ Dormant clearance probability d (per month)   0.01                                        0.01 (unchanged)
+ Reawakening scale x, Prostate                 0.005                                       0.0271
+ Reawakening scale x, ER+ breast               0.005                                       0.1426
+ Reawakening scale x, Lung                     0.005                                       2.1639
+ Reawakening scale x, Melanoma                 0.005                                       0.3014
+ Reawakening scale x, Colorectal               0.005                                       0.9854
+ Organ permissiveness, Prostate                0.85 / 0.25 / 0.18 / 0.30                   0.950 / 0.712 / 0.685 / 0.886
+ Organ permissiveness, ER+ breast              0.70 / 0.40 / 0.35 / 0.20                   0.950 / 0.781 / 0.914 / 0.700
+ Organ permissiveness, Lung                    0.60 / 0.45 / 0.40 / 0.50                   0.950 / 0.931 / 0.755 / 0.860
+ Organ permissiveness, Melanoma                0.55 / 0.50 / 0.40 / 0.45                   0.950 / 0.855 / 0.831 / 0.870
+ Organ permissiveness, Colorectal              0.75 / 0.40 / 0.25 / 0.35                   0.950 / 0.899 / 0.680 / 0.866
+
+
+
+                                                                      7
+Organ order — Prostate: bone, lung, liver, lymph; ER+ breast: bone, lung, liver, brain; Lung: lung, bone, liver, brain; Melanoma: lung,
+skin, liver, brain; Colorectal: liver, lung, bone, peritoneum. Preferred-organ permissiveness was fixed at 0.95 in the calibrated model.
+The hand-set reawakening scale was a common value.
+
+The calibrated shedding rate was 0.02121 per month (mean 2.54 cells per 120-month run), compared with 2.0
+per month (about 240 cells) in the hand-set parameterization, and the fitted circulating clearance probability
+was 0.01213 per month. Because cells held at the checkpoint are re-exposed each month, this small per-month
+value corresponds to a pooled loss fraction of 0.180. Fitted reawakening scales spanned 0.0271 (prostate) to
+2.164 (lung), with the lung value in the saturated regime (Table 4).
+
+3.2 Baseline behavior at calibrated parameters
+In the unperturbed baseline (2,500 runs), a mean of 2.554 cells were shed per run, and 52.4% of shed cells had
+been cleared by month 120. A mean of 0.656 cells were circulating and 0.330 dormant at month 120. At least
+one dormant cell was present in 27.2% of runs (95% CI 25.5–28.9%). An overt lesion occurred in 19.5% of
+runs (95% CI 18.0–21.1%), with 0.229 lesions per run, and 37.0% of lesions were in the preferred organ. The
+residual-free probability was 60.0% (95% CI 58.1–61.9%); the proportion with no live disseminated cell of
+any kind, including circulating cells, was 34.2%. The largest number of cells shed in any baseline run was 9, so
+the load-dependent threshold elevation (active above 40 live cells) never operated at baseline.
+Table 5. Baseline outcomes at month 120 by tumor type.
+ Tumor type          Runs                Cells shed per      P(any overt)       P(residual-free)    Dormant cells       Lesions in
+                                         run                 (95% CI)           (95% CI)            per run (±95%       preferred organ
+                                                                                                    CI)
+ Pooled (5 types)    2,500               2.554               19.5% (18.0–       60.0% (58.1–        0.330               37.0%
+                                                             21.1%)             61.9%)
+ Prostate            500                 2.522               4.8% (3.2–7.0%)    64.8% (60.5–        0.444 (±0.065)      50% (12/24)
+ adenocarcinoma                                                                 68.9%)
+ ER+ breast          500                 2.612               13.8% (11.1–       61.6% (57.3–        0.376 (±0.054)      38% (31/82)
+ (HR+/HER2−)                                                 17.1%)             65.8%)
+ Lung                500                 2.602               34.0% (30.0–       55.4% (51.0–        0.208 (±0.039)      30% (61/206)
+ adenocarcinoma                                              38.3%)             59.7%)
+ Cutaneous           500                 2.646               20.8% (17.5–       60.0% (55.6–        0.336 (±0.052)      42% (51/121)
+ melanoma                                                    24.6%)             64.2%)
+ Colorectal          500                 2.388               24.0% (20.5–       58.2% (53.8–        0.284 (±0.047)      41% (57/140)
+ (MSS)                                                       27.9%)             62.4%)
+
+
+Baseline P(any overt) differed between tumor types (χ² = 153.3, 4 d.f., P < 1×10 ⁻³ ⁰), from 4.8% (prostate) to
+34.0% (lung; Figure 3A). Residual-free probability varied little, from 55.4% (lung) to 64.8% (prostate; χ² =
+10.4, 4 d.f., P = 0.034). The mean dormant pool was largest for prostate (0.444) and smallest for lung (0.208),
+the reverse of the ordering of overt incidence. The share of lesions in the preferred organ ranged from 30%
+(lung) to 50% (prostate; 12 of 24 lesions, wide interval). The ordering of overt incidence across types follows
+the fitted reawakening scales (Table 4).
+
+
+
+
+Figure 3. Baseline outcomes at month 120 by tumor type (500 runs each). (A) Probability of any overt lesion. (B) Probability of
+no overt lesion and no dormant cell. (C) Mean dormant cells per run. (D) Share of overt lesions in the preferred organ. Error bars:
+Wilson 95% CIs (A, B, D) and 95% CI of the mean (C).
+
+
+                                                                    8
+3.3 Single-parameter dose–response and thresholds
+Three parameters brought the residual-free probability close to 1 when varied alone and met the dual criterion
+(Table 6; Figure 4). Raising the establishment-checkpoint threshold from 0.65 to 0.80 gave P(any overt) =
+0.72%, P(any dormant) = 2.48% and P(residual-free) = 96.8% (95% CI 96.0–97.4%); at 0.85 it was 99.2% and
+at 0.90 100.0%. Reducing the shedding multiplier to 0.10 gave P(any overt) = 1.00% and P(any dormant) =
+2.96%; the strict criterion required 0.01. Reducing global organ permissiveness to ×0.10 gave P(residual-free)
+= 91.1% and P(any dormant) = 8.9%, but the strict criterion was not met at any tested value (maximum
+91.1%). Increasing the dormant-cell clearance multiplier reduced the dormant pool steeply (P(any dormant)
+6.4% at ×10 and 0.24% at ×100), but P(any overt) remained 2.2% at ×100, so the dual criterion was not met
+(P(residual-free) 97.6%).
+Parameters acting after seeding suppressed overt lesions while enlarging the dormant pool. At dormancy-
+maintenance strength 1.0, P(any overt) was 0% but P(any dormant) rose from 27.2% to 36.8% (mean dormant
+cells 0.330 to 0.496). A colonization barrier of +0.5 gave P(any overt) 1.00% and P(any dormant) 36.4%.
+Neither met C2. Circulating-cell clearance had little effect over its tested range: at ×1.65, P(residual-free) was
+61.0% and P(any overt) 18.5% (baseline 19.5%), a small absolute change because the baseline per-month
+clearance probability is 0.0121. Reducing preferred-organ permissiveness alone changed P(any overt) only
+from 19.5% to 15.9% (at ×0.4); in the calibrated model 37% of baseline lesions occurred in the preferred organ
+and non-preferred organs have fitted permissiveness of 0.68–0.93.
+Table 6. Mildest tested value meeting each criterion, single-parameter grids (— = not met at any tested value).
+ Parameter          Neutral            C1: P(overt) ≤      C2: P(dormant)     Dual (C1 and   Strict        Maximum
+ (direction of                         0.01                ≤ 0.10             C2)                          P(residual-free)
+ stronger                                                                                                  (value)
+ setting)
+ Shedding (↓)       1                  0.1                 0.35               0.1            0.01          100.0% (at 0)
+ Circulating        1                  —                   —                  —              —             61.0% (at 1.65)
+ clearance (↑)
+ Dormant            1                  —                   10                 —              —             97.6% (at 100)
+ clearance (↑)
+ Dormancy           0                  1                   —                  —              —             63.2% (at 1)
+ maintenance (↑)
+ Global             1                  0.4                 0.1                0.1            —             91.1% (at 0.1)
+ permissiveness
+ (↓)
+ Preferred-organ    1                  —                   —                  —              —             63.7% (at 0.3)
+ permissiveness
+ (↓)
+ Checkpoint         0.65               0.8                 0.75               0.8            0.85          100.0% (at 0.9)
+ threshold (↑)
+ Colonization       0                  0.5                 —                  —              —             63.2% (at 0.6)
+ barrier (↑)
+Grids are listed in Table 1. Baseline P(residual-free) = 60.0% (Wilson 95% CI 58.1–61.9%).
+
+
+
+
+                                                                  9
+Figure 4. Single-parameter dose–response at calibrated parameters. Green: probability of no overt lesion and no dormant cell;
+red: probability of any overt lesion; blue: probability of any dormant cell at month 120. Bands: Wilson 95% CIs (2,500 runs per
+point). Dotted vertical line: neutral value. Axes for shedding, global permissiveness and preferred-organ permissiveness are
+reversed so that stronger settings lie to the right.
+
+3.4 Combinations of parameters
+Among multi-parameter conditions, the proportion meeting the dual criterion was 28 of 112 for two-parameter
+conditions, 54 of 112 for three-parameter conditions, 35 of 70 for four-parameter conditions (all at moderate
+strength) and 12 of 21 for five-parameter conditions (all at moderate strength; none included a checkpoint
+change) (Table 7; Figure 5). The best two-parameter condition (shedding ×0.25 + checkpoint threshold 0.85)
+gave P(residual-free) = 100.0%. Eight two-parameter conditions met the dual criterion without a checkpoint
+change (Table 8); the best of these was dormant clearance ×20 + global permissiveness ×0.4 (97.6%). Among
+all multi-parameter conditions without a checkpoint change, the highest residual-free probability was 99.9% (7
+parameters). The seven-parameter set without a checkpoint change gave 96.9% at moderate and 99.9% at
+strong settings, and all eight parameters together gave 99.8% (moderate) and 100.0% (strong).
+Table 7. Multi-parameter conditions meeting the dual criterion, by number of parameters changed.
+ Parameters       Conditions      Without          Meeting             With         Meeting       Median        Best        Best
+ changed                          checkpoint       dual                checkpoint   dual          P(residual-               without
+                                  change           criterion           change       criterion     free)                     checkpoint
+                                                                                                                            change
+ 2                112             84               8                   28           20            85.5%         100.0%      97.6%
+ 3                112             70               22                  42           32            92.7%         100.0%      99.7%
+ 4                70              35               9                   35           26            93.4%         99.6%       96.5%
+ 5                21              21               12                  0            0             91.3%         96.9%       96.9%
+ 7                2               2                2                   0            0             98.4%         99.9%       99.9%
+ 8                2               0                0                   2            2             99.9%         100.0%      —
+Higher-order sets were not a complete factorial design (Methods §2.2). The six-parameter bundle is analysed in the onset series (§3.5).
+
+Table 8. Two-parameter conditions meeting the dual criterion without a checkpoint change.
+ Parameter A                   Parameter B                     P(residual-free)           P(any overt)            P(any dormant)
+ dormant clearance ×20         global permissiveness           97.6%                      0.48%                   1.88%
+                               ×0.4
+ shedding ×0.25                global permissiveness           96.8%                      0.12%                   3.08%
+                               ×0.4
+ dormant clearance ×20         colonization barrier 0.5        96.3%                      0.36%                   3.32%
+ shedding ×0.25                global permissiveness           95.0%                      0.64%                   4.48%
+                               ×0.6
+
+
+                                                                            10
+ shedding ×0.5             global permissiveness      93.0%                    0.28%                     6.76%
+                           ×0.4
+ shedding ×0.25            colonization barrier 0.5   91.9%                    0.04%                     8.08%
+ dormant clearance ×5      global permissiveness      91.8%                    0.72%                     7.48%
+                           ×0.4
+ shedding ×0.25            dormancy maintenance       91.6%                    0.84%                     7.64%
+                           0.9
+
+
+
+
+Figure 5. Multi-parameter conditions. (A) Probability of no overt lesion and no dormant cell for all multi-parameter conditions by
+number of parameters changed (blue: checkpoint threshold unchanged; red: changed; dotted line: baseline). (B) Fraction of
+conditions meeting the dual criterion (absent bars: no conditions of that type). (C) Highest residual-free probability across
+strength settings for each pair of parameters.
+
+Pairwise interaction ratios (98 pairs) were centered near 1 (Figure 6). For overt lesions per run the median ratio
+was 0.987 (interquartile range 0.788–1.043; 48 of 98 within ±10% of 1, 60 within ±20%); for dormant cells per
+run it was 0.960 (IQR 0.839–0.998; 58 within ±10%, 76 within ±20%). Ratios below 0.8 (combined effect
+stronger than independent action) occurred for 28 pairs for overt lesions and 20 for dormant cells; 13 and 2
+pairs, respectively, had an observed mean of zero, all with small expected values (expected overt-lesion means
+≤ 0.0082 per run). Ratios above 1.2 were rarer (10 pairs for overt lesions, 2 for dormant cells; maximum 1.94
+and 1.37), and the two largest (1.94 and 1.43 for overt lesions) occurred where the expected mean was below
+0.001 (for example, dormancy maintenance 0.9 with checkpoint threshold 0.85: observed 0.0004 against an
+expected 0.0002 overt lesions per run). The ratios have no uncertainty intervals and are unstable when
+expected counts approach the Monte Carlo resolution (one event in 2,500 runs = 0.0004).
+
+
+
+
+Figure 6. Bliss-type interaction ratios (observed ÷ independent-action expectation) for 98 two-parameter conditions, ranked. (A)
+Mean overt lesions per run; (B) mean dormant cells per run. Triangles: pairs with an observed mean of zero (ratio 0). Grey band:
+±10% of independence.
+
+
+
+                                                               11
+3.5 Onset timing
+Delaying the onset of a perturbation reduced its effect in every series (Table 9; Figure 7; the residual-free
+probability was non-increasing with onset month in all seven series). For the six-parameter moderate bundle,
+the residual-free probability fell from 99.6% (onset month 1) to 95.9% (month 36), 90.9% (month 60), 82.8%
+(month 84) and 69.8% (month 108), against a baseline of 60.0%; P(any overt) rose from 0.04% to 7.4%
+(month 60) and 16.9% (month 108), baseline 19.5%. The half-benefit onset was 89.6 months for the bundle,
+68.2 for checkpoint threshold 0.80, 65.3 for shedding ×0.25 and 72.5 for global permissiveness ×0.4. Dormant-
+cell clearance (×20) retained 57% of its month-1 benefit at onset month 108 (residual-free 76.4% versus 88.6%
+at month 1) and did not reach half-benefit within the tested range. Circulating clearance ×1.5 and dormancy
+maintenance 0.8 changed the residual-free probability by only 1.0 and 2.0 percentage points at month 1, so
+half-benefit onsets were not estimated; for dormancy maintenance, P(any overt) rose from 8.2% (month 1) to
+17.5% (month 108).
+Table 9. Probability of no overt lesion and no dormant cell by onset month of the perturbation.
+ Perturbation     Onset month     Onset month      Onset month        Onset month   Onset month     Onset month      Half-benefit
+                  1               12               36                 60            84              108              onset
+                                                                                                                     (months)
+ Six-parameter    99.6%           99.0%            95.9%              90.9%         82.8%           69.8%            89.6
+ moderate
+ bundle
+ Checkpoint       96.8%           94.6%            88.1%              81.2%         73.0%           64.2%            68.2
+ threshold 0.80
+ Shedding         90.7%           88.5%            83.0%              77.0%         69.7%           62.9%            65.3
+ ×0.25
+ Global           81.1%           79.9%            76.8%              72.9%         68.4%           62.7%            72.5
+ permissivenes
+ s ×0.4
+ Dormant          88.6%           88.4%            87.5%              85.4%         82.5%           76.4%            —
+ clearance ×20
+ Dormancy         62.0%           61.8%            61.2%              60.6%         60.3%           60.0%            —
+ maintenance
+ 0.8
+ Circulating      61.0%           61.0%            60.9%              60.7%         60.1%           60.0%            —
+ clearance ×1.5
+Baseline (no perturbation) 60.0%. Each condition 2,500 runs; Wilson 95% upper half-width ≤ 1.9%. — : benefit at month 1 below 5
+percentage points, or half-benefit not reached by month 108.
+
+
+
+
+Figure 7. Onset dependence. (A) Probability of no overt lesion and no dormant cell and (B) probability of any overt lesion as a
+function of the month at which each perturbation begins. Band: Wilson 95% CI for the six-parameter bundle. Dotted line:
+baseline.
+
+
+
+
+                                                                 12
+3.6 Tumor-type differences in parameter response
+Table 10. Mildest tested value giving P(residual-free) ≥ 0.90, single-parameter grids, by tumor type.
+ Tumor type             Baseline P(any         Checkpoint              Shedding ×           Global                 Dormant clearance
+                        overt)                 threshold                                    permissiveness ×       ×
+ Prostate               4.8%                   0.775                   0.35                 —                      10
+ ER+ breast             13.8%                  0.75                    0.25                 0.15                   20
+ Lung                   34.0%                  0.775                   0.2                  0.1                    100
+ Melanoma               20.8%                  0.775                   0.2                  0.1                    20
+ Colorectal             24.0%                  0.75                    0.2                  0.2                    75
+500 runs per tumor type per value; — = not reached at any tested value (strongest tested: global permissiveness ×0.1; dormant clearance
+×100).
+
+Tumor types differed in how far each parameter had to be moved (Table 10; Figure 8). The checkpoint
+threshold needed for P(residual-free) ≥ 0.90 varied little (0.75–0.775 across types), whereas the dormant-cell
+clearance multiplier required ranged from ×10 (prostate) to ×100 (lung), and the shedding multiplier from 0.35
+(prostate) to 0.2 (lung, melanoma and colorectal). Lung, the type with the highest baseline overt incidence, was
+the least responsive to dormant-cell clearance (P(residual-free) 92.6% at ×100 versus 99.6% for prostate).
+Prostate did not reach 0.90 with global permissiveness down to ×0.1 (P(residual-free) 89.8%). Per-type
+estimates rest on 500 runs per point (Wilson half-width up to about 4 percentage points), so differences of a
+single grid step should not be interpreted.
+
+
+
+
+Figure 8. Probability of no overt lesion and no dormant cell as a function of four parameters for each tumor type (500 runs per
+point). Axes for shedding and global permissiveness are reversed.
+
+3.7 Organotropism under MSK-MET and registry weights
+Table 11. Share of overt lesions by organ: source proportions (renormalized over the four model organs) and model
+values after calibration.
+ Tumor type             Organ                  MSK-MET share           Model, MSK           Registry share         Model, registry
+                                                                       weights (95% CI)                            weights (95% CI)
+ Prostate               bone                   0.473                   0.471 (0.4399-       0.600                  0.608 (0.5764-
+                                                                       0.5033)                                     0.6389)
+ Prostate               lung                   0.102                   0.121 (0.1020-       0.046                  0.057 (0.0436-
+                                                                       0.1436)                                     0.0735)
+ Prostate               liver                  0.113                   0.104 (0.0865-       0.064                  0.062 (0.0483-
+                                                                       0.1255)                                     0.0794)
+ Prostate               lymph                  0.312                   0.303 (0.2743-       0.289                  0.273 (0.2454-
+                                                                       0.3327)                                     0.3025)
+ ER+ breast             bone                   0.396                   0.391 (0.3745-       0.396                  0.404 (0.3876-
+                                                                       0.4079)                                     0.4211)
+ ER+ breast             lung                   0.180                   0.181 (0.1684-       0.217                  0.217 (0.2029-
+                                                                       0.1947)                                     0.2310)
+ ER+ breast             liver                  0.307                   0.316 (0.2999-       0.258                  0.254 (0.2396-
+                                                                       0.3317)                                     0.2693)
+ ER+ breast             brain                  0.117                   0.112 (0.1018-       0.129                  0.125 (0.1141-
+                                                                       0.1234)                                     0.1367)
+ Lung                   lung                   0.324                   0.330 (0.3199-       0.104                  0.104 (0.0973-
+                                                                       0.3401)                                     0.1103)
+ Lung                   bone                   0.309                   0.291 (0.2811-       0.309                  0.298 (0.2883-
+                                                                       0.3005)                                     0.3078)
+
+
+
+                                                                  13
+ Lung              liver              0.145                0.150 (0.1424-   0.211            0.218 (0.2091-
+                                                           0.1576)                           0.2267)
+ Lung              brain              0.222                0.230 (0.2207-   0.376            0.381 (0.3703-
+                                                           0.2387)                           0.3911)
+ Melanoma          lung               0.350                0.357 (0.3439-   0.299            0.294 (0.2817-
+                                                           0.3706)                           0.3066)
+ Melanoma          skin               0.217                0.218 (0.2065-   0.144            0.153 (0.1434-
+                                                           0.2295)                           0.1630)
+ Melanoma          liver              0.215                0.197 (0.1861-   0.209            0.198 (0.1876-
+                                                           0.2083)                           0.2093)
+ Melanoma          brain              0.218                0.228 (0.2166-   0.348            0.355 (0.3419-
+                                                           0.2400)                           0.3680)
+ Colorectal        liver              0.391                0.385 (0.3731-   0.563            0.562 (0.5503-
+                                                           0.3966)                           0.5744)
+ Colorectal        lung               0.275                0.277 (0.2663-   0.253            0.248 (0.2373-
+                                                           0.2878)                           0.2582)
+ Colorectal        bone               0.097                0.101 (0.0937-   0.068            0.070 (0.0642-
+                                                           0.1083)                           0.0766)
+ Colorectal        peritoneum         0.238                0.237 (0.2274-   0.117            0.120 (0.1122-
+                                                           0.2479)                           0.1280)
+
+
+Organ shares from the two sources differ (Table 11; Figure 2), and the calibrated model reproduced either
+(TVD 0.0053–0.0184 with registry weights and 0.0064–0.0188 with MSK-MET weights; for 19 of 20 organ
+shares the source proportion lay inside the model interval with registry weights). The preferred organ (highest
+fitted permissiveness) was bone for prostate and ER+ breast and liver for colorectal under both sources, but
+differed for lung cancer and melanoma: lung under MSK-MET weights (source lung shares 0.324 and 0.350)
+and brain under registry weights (source brain shares 0.376 for lung cancer and 0.348 for melanoma, against
+MSK-MET brain shares of 0.222 and 0.218). The prostate bone share was 0.473 in MSK-MET and 0.600 in
+the registry data. Under registry weights, all four incidence targets again fell inside their ranges (prostate
+0.0452; ER+ breast 0.1459; lung 0.1588; colorectal 0.1145), breast bone-marrow prevalence was 0.3061, and
+the ever-dormant fraction (0.276), shedding rate (0.02151) and circulating clearance (0.01249) were close to
+the main scenario. Perturbation sweeps were not repeated with registry weights, so the effect of the organ-
+weight source on dose–response curves was not measured; only the preferred-organ assignment and the fitted
+reawakening scales (Prostate 0.030, ER+ breast 0.142, Lung 2.756, Melanoma 0.361, Colorectal 1.465)
+changed appreciably.
+
+3.8 Consistency audits
+All 1,210,000 per-run records satisfied cell-number conservation (0 violations), the identity between overt
+lesions in preferred and other organs (0 violations), the census, event-score and colonization-consensus checks
+(0 violations), and the identity between each run’s event-weighted activity score and the weighted sum of its
+event counts (0 violations). Whole-versus-decomposed comparisons agreed in all 19,360 paired runs (0
+inconsistencies). In the isolation test (500 runs; months 20–60 withheld from one partition), 34 runs showed a
+pre-reconciliation difference in the census (Colorectal 5, ER+ breast 6, Lung 9, Melanoma 8, Prostate 6) and
+500 of 500 were consistent after replay. In the hand-set study the corresponding pre-reconciliation difference
+occurred in 74–85 of 100 runs per type, again with 500 of 500 consistent after replay; the lower frequency here
+is expected because events are sparse. Audit chronicles and event logs for one seed per tumor type (Prostate 5
+events, ER+ breast 4 events, Lung 5 events, Melanoma 9 events, Colorectal 2 events) were closed (every event
+history traced to a release event) and consistent between whole and decomposed runs. The condition
+summaries recomputed from the per-run records matched the stored summaries exactly in all 484 conditions,
+and the seed set was identical across conditions.
+
+
+
+
+                                                      14
+4. Discussion
+4.1 Principal findings
+After calibration to cohort data, the model describes a sparse-shedding regime: about 2.554 cells shed over 10
+years, about half cleared, and a residual-free probability of 60.0% without any perturbation. In this regime,
+outcome was most sensitive to parameters acting at establishment (checkpoint threshold, global organ
+permissiveness) or upstream of it (shedding). The establishment-checkpoint threshold acted on both outcomes
+at once: raising it from 0.65 to 0.80 reduced P(any overt) from 19.5% to 0.72% and P(any dormant) from
+27.2% to 2.48%. This is consistent with the position of the checkpoint in the model, where it is applied to
+arriving cells and to reawakening cells and cells scoring below θ/2 are removed. Parameters acting after
+seeding (dormancy maintenance, colonization barrier) separated the two outcomes, suppressing overt lesions
+while enlarging the dormant pool (P(any dormant) 27.2% → 36.8% with dormancy maintenance 1.0).
+Dormant-cell clearance reduced the dormant pool far more than the overt-lesion probability, consistent with
+the model structure in which circulating cells that have not yet seeded are not subject to it.
+Combining parameters reached the criteria more readily than single parameters: 28 of 112 two-parameter and
+54 of 112 three-parameter conditions met the dual criterion. Interaction ratios were centered near independence
+(medians 0.99 for overt lesions and 0.96 for dormant cells), so the benefit of combinations is largely what
+independent multiplicative reductions of the burden would predict. Departures below 1 were more frequent
+than departures above 1 (28 versus 10 pairs for overt lesions, 20 versus 2 for dormant cells), but they occurred
+where expected counts were small. Onset timing was monotone for every perturbation: later onset always gave
+a lower residual-free probability, and the half-benefit onset differed by perturbation, from 65 months for
+shedding ×0.25 to 90 months for the six-parameter bundle, with dormant-cell clearance the least sensitive to
+onset.
+
+4.2 Contrast with the hand-set parameterization: identifiability and sensitivity
+The same model code (identical SHA-256) and the same experiment grid had been run earlier with hand-set
+rates that were not fitted to data (1,210,000 runs). Comparing the two runs isolates the effect of calibration on
+conclusions (Table 12; Figure 9). Pooled P(any overt) was nearly unchanged (21.7% hand-set, 19.5%
+calibrated), by coincidence of the hand-set rates rather than by fitting, since overt incidence was a calibration
+target only in the present study. Almost every other baseline quantity changed: mean cells shed 239.9 →
+2.554; share of shed cells cleared 94.5% → 52.4%; P(any dormant) 100% → 27.2%; P(residual-free) 0% →
+60.0%; share of lesions in the preferred organ 94.7% → 37.0%; and the ratio of circulating to dormant cells at
+month 120 0.21 → 1.99. The ranking of tumor types by overt incidence reversed: prostate had the highest
+incidence under the hand-set shared reawakening scale (39.6%) and the lowest after calibration (4.8%), and
+lung moved from 13.6% to 34.0%.
+Table 12. Same model and experiment grid under hand-set and data-calibrated parameters.
+ Quantity                                       Hand-set parameterization         Data-calibrated
+ Baseline: cells shed per run                   239.9                             2.554
+ Baseline: P(any dormant) at month 120          100.0%                            27.2%
+ Baseline: P(residual-free)                     0.0%                              60.0%
+ Baseline: lesions in preferred organ           94.7%                             37.0%
+ Baseline: highest / lowest type P(any overt)   Prostate 39.6% / Melanoma 10.0%   Lung 34.0% / Prostate 4.8%
+ Dual-criterion threshold: checkpoint           0.875                             0.8
+ threshold
+ Dual-criterion threshold: shedding ×           0.01                              0.1
+ Dual-criterion threshold: global               0.2                               0.1
+ permissiveness ×
+ Dual-criterion threshold: dormant clearance    100                               —
+ ×
+ Strict-criterion threshold: checkpoint         0.95                              0.85
+ threshold
+
+
+
+                                                                  15
+ Strict-criterion threshold: global               0.15                                         —
+ permissiveness ×
+ Circulating clearance, preferred-organ           No                                           No
+ permissiveness, dormancy maintenance,
+ colonization barrier: dual criterion met alone
+ 2-parameter conditions meeting the dual          9/112 (0)                                    28/112 (8)
+ criterion (without checkpoint change)
+ 3-parameter conditions meeting the dual          26/112 (6)                                   54/112 (22)
+ criterion (without checkpoint change)
+ 4-parameter conditions meeting the dual          0/70 (0)                                     35/70 (9)
+ criterion (without checkpoint change)
+ 5-parameter conditions meeting the dual          0/21 (0)                                     12/21 (12)
+ criterion (without checkpoint change)
+ Six-parameter bundle, P(residual-free), onset    87.4% / 40.4% / 0.0%                         99.6% / 90.9% / 69.8%
+ month 1 / 60 / 108
+ Half-benefit onset: bundle / checkpoint          57.3 / 15.6 / 17.3                           89.6 / 68.2 / 72.5
+ 0.80 / global permissiveness ×0.4 (months)
+ Half-benefit onset: dormant clearance ×20        97.3                                         Not reached by month 108
+ (months)
+ Median Bliss-type ratio: overt / dormant         0.96 / 1.00                                  0.99 / 0.96
+— = not met at any tested value. Thresholds are the mildest grid values; the grids are identical in the two studies. Parenthesized counts:
+conditions without a checkpoint change.
+
+
+
+
+Figure 9. Hand-set versus data-calibrated parameterization of the same model. (A) Baseline probabilities. (B) Probability of any
+overt lesion by tumor type (500 runs per type). (C) Probability of no overt lesion and no dormant cell as a function of the
+checkpoint threshold. (D) Onset series for the six-parameter moderate bundle.
+
+Some conclusions were unchanged. The establishment-checkpoint threshold remained the sharpest single
+parameter, reaching the dual criterion at 0.8 (hand-set 0.875) and the strict criterion at 0.85 (hand-set 0.95).
+Circulating clearance, preferred-organ permissiveness, dormancy maintenance and colonization barrier never
+reached the dual criterion alone under either parameterization; shedding reduction reached it in both; and
+earlier onset was better in both. The ordering of half-benefit onsets by perturbation (shedding, checkpoint
+threshold and global permissiveness shortest, then the bundle, then dormant-cell clearance longest) was also
+the same. Other conclusions depended on calibration. Dormant-cell clearance reached the dual criterion at
+×100 in the hand-set run but not in the calibrated run, where circulating cells are proportionally more abundant
+at month 120 (circulating-to-dormant ratio 1.99 versus 0.21); these runs do not isolate which structural feature
+accounts for the difference. Moderate four- and five-parameter sets met the dual criterion in 0 of 91 conditions
+in the hand-set run and in 47 of 91 after calibration. Absolute onset sensitivity changed substantially: half-
+benefit onsets of 15.6 and 17.3 months for the checkpoint threshold and global permissiveness became 68.2
+and 72.5 months.
+These differences are an identifiability result. Cumulative incidence of overt disease at a fixed horizon
+constrains a product of the number of cells shed and the per-cell probability of colonizing. The fixed-shedding
+sensitivity fit (Table 13; Figure 1) shows that this product can be matched equally well with shedding held at
+2.0 per month and reawakening scales 16- to 343-fold lower (all four incidence targets inside their ranges:
+0.0429, 0.1507, 0.1611, 0.1100 for prostate, ER+ breast, lung and colorectal). The two solutions differ in every
+
+
+                                                                       16
+stage-resolved quantity: bone-marrow prevalence (30.4% versus 99.99%), circulating loss (0.180 versus
+0.291), ever-dormant fraction (0.285 versus 0.090), overt lesions per shed cell (0.0186–0.1657 versus
+0.00018–0.00074) and organ-share distance (TVD up to 0.0188 versus 0.0783). The fixed-shedding values are
+close to the experimental yield of 1.8 × 10⁻⁴ per injected cell [4], whereas the cohort-calibrated solution
+reproduces the bone-marrow prevalence of Braun et al. [5] and the circulating-loss fraction. Neither solution
+matches all stage-resolved targets, and conclusions about which stage controls outcome are conditional on
+where along this trade-off the parameters sit. Perturbation sweeps were not run under the fixed-shedding
+solution; the hand-set run, which shared the shedding rate of 2.0 per month but differed in other parameters, is
+the nearest available indication of how conclusions about dormant-cell clearance and moderate multi-
+parameter sets would behave there.
+Table 13. Two calibrated solutions that match cumulative incidence equally well but differ in stage-resolved quantities.
+    Quantity (target)                                Main (shedding fitted)        Shedding fixed at 2.0
+    Prostate P(overt) by 120 mo (target 0.044)       0.0457                        0.0429
+    ER+ breast P(overt) by 120 mo (0.15)             0.1455                        0.1507
+    Lung P(overt) by 60 mo (0.1646)                  0.1572                        0.1611
+    Colorectal P(overt) by 60 mo (0.116)             0.1115                        0.1100
+    ER+ breast P(≥1 dormant) at 120 mo (0.306)       0.3043                        0.9999
+    Fraction lost in circulation (0.179)             0.1805                        0.2909
+    Fraction ever dormant (0.361)                    0.2850                        0.0899
+    Shedding rate (per month); cells shed per run    0.0212; 2.54                  2.0; 240.1
+    Reawakening scale x: prostate / lung             0.0271 / 2.164                0.00171 / 0.00632
+    Overt lesions per shed cell (range over types)   0.0186–0.1657                 0.00018–0.00074
+    Organ-share TVD (range over types)               0.0064–0.0188                 0.0042–0.0783
+
+
+
+4.3 Organotropism and the source of organ weights
+Reproducing the organ distribution of overt lesions did not discriminate between the two sources of organ
+weights. The model matched both MSK-MET and Swedish registry proportions with comparable accuracy, but
+the preferred organ for lung cancer and melanoma depended on the source (lung under MSK-MET, brain under
+registry weights). The sources differ in design: MSK-MET proportions are among sequenced samples from a
+tertiary center with mapped distant involvement, whereas the registry percentages are among patients with
+recorded extranodal metastasis in nationwide hospital and death records; both count patients with several sites,
+and neither describes the site of first metastasis. In the model, the preferred organ determines the colonization
+threshold applied there (0.30 versus 0.42), but reducing preferred-organ permissiveness alone had little effect
+on overt incidence (19.5% to 15.9% at ×0.4) because the calibrated non-preferred organs are almost as
+permissive. Preferred-organ concentration at baseline (37% of lesions) was lower than in the hand-set run
+(95%).
+
+4.4 Onset dependence
+The direction of the onset effect was unchanged by calibration; its magnitude differed by perturbation.
+Parameters acting on shedding, organ permissiveness or the checkpoint lost most of their benefit with delayed
+onset (retaining 9%, 11% and 13% of their month-1 benefit at onset month 108 for shedding ×0.25, checkpoint
+threshold 0.80 and global permissiveness ×0.4), whereas dormant-cell clearance retained 57% and the six-
+parameter bundle 25%. Absolute half-benefit onsets lengthened under calibration (for example, bundle 57.3 →
+89.6 months) while their ordering across perturbations was preserved.
+
+5. Limitations
+      Identifiability. Incidence and shedding are only weakly separated: a fixed-shedding solution (shedding 2.0
+       per month, reawakening scales 16- to 343-fold lower) matched all four incidence targets but missed bone-
+       marrow prevalence, circulating loss and the ever-dormant fraction (Table 13), and perturbation sweeps
+
+
+
+                                                                        17
+    were not run under it. Per-cell colonization efficiency and cell number trade off along this axis, and the
+    calibrated shedding rate is a single shared value fitted to one breast-cancer prevalence estimate.
+   Unfitted constants. The dormant clearance probability (0.01), the checkpoint threshold and score weights,
+    the colonization thresholds and acceptance probability, dormancy kinetics, the immune-evasion and fitness
+    distributions, the event weights, and the preferred-organ permissiveness (fixed at 0.95) were not calibrated
+    to data. Sensitivity of results to the dormant clearance probability (for example 0.003 and 0.03) was not
+    examined, nor were calibrations at alternative incidence bounds.
+   Bone-marrow prevalence mapping. The prevalence of disseminated cells in Braun et al. [5] refers to the
+    time of surgery in stage I–III patients of all subtypes. It was mapped to month 120 in the ER+ breast
+    configuration and applied to all types. A 2,000-run check at the calibrated parameters gave a month-12
+    probability of 0.0525 against 0.306 at month 120, so the choice of readout month is consequential for the
+    fitted shedding rate; a calibration with the month-12 readout was not completed.
+   Experimental and small-sample sources. Circulation loss, solitary-cell persistence and per-cell
+    colonization yield come from an intraportal mouse melanoma injection experiment [4], and the
+    circulating-cell half-life from five breast-cancer patients [6]; neither is a multi-cancer human parameter.
+    Circulating-cell detection frequencies [18] and a prognostic cell-count threshold [19] were not used
+    because the model contains no relation between circulating cell number and blood volume or assay
+    sensitivity. Disseminated-cell prevalence in prostate, lung, melanoma and colorectal cancer was not
+    available from verified sources.
+   Incidence targets. Only the prostate target is a directly reported 10-year cumulative metastasis incidence,
+    and it refers to a post-prostatectomy cohort [13]. The ER+ breast target (0.15) is a derived assumption
+    from years 5–20 recurrence risks [7]; the lung target combines a 5-year recurrence of resected stage I–II
+    disease with a distant-involving share [14]; the colorectal target is anchored to stage II colon recurrence,
+    which is not distant-only [15]; and the melanoma reawakening scale has no incidence target. Each target
+    carries a range rather than a point, and all four fitted values lie inside their ranges, so the ranges rather than
+    the point estimates are what the data support.
+   Organ shares. MSK-MET and registry proportions are not mutually exclusive across sites, come from
+    selected cohorts with different denominators, and were collapsed to a single site per lesion and
+    renormalized over four model organs. Registry percentages are extranodal only (prostate lymph was
+    imported from MSK-MET), and the registry breast figures are not ER+-specific. Lung bone and melanoma
+    liver shares fell slightly outside their model intervals under MSK-MET weights (permissiveness at its cap
+    in the former). MSK-MET and registry data were not pooled.
+   Structural simplifications. Shedding continues for 120 months without a shutoff; there is no secondary
+    seeding from established lesions, no growth kinetics, no spatial structure and no separate immune
+    compartments; an “overt lesion” is a colonization event, not a detected lesion; tumor types share a
+    shedding rate; and the ever-dormant fraction has a model ceiling of about 0.285. The load-dependent
+    threshold elevation was never active in the calibrated regime (at most 9 cells shed per baseline run against
+    an activation level of 40), so that component is untested here.
+   Sensitivity sweeps not run. Dose–response, combination and onset experiments were run only under the
+    main MSK-weighted parameter set. They were not repeated under registry organ weights, under the fixed-
+    shedding solution, at alternative dormant clearance probabilities, or at alternative incidence bounds, and
+    calibrations with a month-12 bone-marrow readout, alternative dormant clearance values or alternative
+    incidence bounds were not completed. Results in §3.3–3.6 are conditional on the main parameter set.
+   Statistics. Confidence intervals reflect Monte Carlo error only and not parameter or structural uncertainty,
+    which is likely larger. Pooled estimates weight the five tumor types equally and do not represent a
+    population mixture. Interaction ratios have no intervals and are unstable at small expected counts. The
+
+
+
+
+                                                         18
+     prespecified criteria (≤ 1%, ≤ 10%) are arbitrary summary thresholds, grid-based thresholds depend on
+     grid spacing, and tumor-type comparisons rest on 500 runs per point.
+
+6. Conclusion
+A stochastic cascade model calibrated to public cohort and experimental data reproduced cumulative incidence
+of overt metastasis in four tumor types and breast bone-marrow prevalence, but not the experimental ever-
+dormant fraction. In the calibrated regime (2.554 cells shed per run), establishment-stage and upstream
+parameters had the largest effects on the residual-free probability, parameters acting after seeding separated the
+overt and dormant outcomes, interactions between pairs of parameters were centered near independent action,
+and the benefit of every perturbation decreased with later onset. Differences from a hand-set parameterization
+of the same model show that cumulative-incidence data alone leave the stage-specific decomposition
+unresolved, and that conclusions about dormant-cell clearance, multi-parameter sets and absolute onset
+sensitivity depend on it.
+
+Data and code availability
+The calibrated parameter file (params_calibrated.json), parameter provenance table (params_provenance.csv; 40
+rows), reference table with source URLs (data_reference_table.csv; 143 rows), source documentation
+(SOURCES.md, CALIBRATION.md), per-condition summaries (484 conditions), compressed per-run records
+(1,210,000 rows), calibration logs and fit-quality tables for the three scenarios, audit logs, and the model source
+(SHA-256 5cef3c42b1163afe4d3f0dd5b912122554dd97173a6b3f2f3eb2e670d5334bcb) are held by the author and
+are available on request. MSK-MET data are available from cBioPortal (study msk_met_2021) under CC BY-NC-
+ND 4.0 [8]. The scripts used for this manuscript (analysis_v4.py, build_v4.py, verify_raw_v4.py) regenerate every
+figure and number from those files.
+
+References
+1. Chambers AF, Groom AC, MacDonald IC. Dissemination and growth of cancer cells in metastatic sites. Nat Rev Cancer.
+     2002;2(8):563–572. doi:10.1038/nrc865. PMID 12154349.
+2. Massagué J, Obenauf AC. Metastatic colonization by circulating tumour cells. Nature. 2016;529(7586):298–306.
+    doi:10.1038/nature17038. PMID 26791720.
+3. Lambert AW, Pattabiraman DR, Weinberg RA. Emerging biological principles of metastasis. Cell. 2017;168(4):670–691.
+     doi:10.1016/j.cell.2016.11.037. PMID 28187288.
+4. Luzzi KJ, MacDonald IC, Schmidt EE, Kerkvliet N, Morris VL, Chambers AF, et al. Multistep nature of metastatic
+     inefficiency: dormancy of solitary cells after successful extravasation and limited survival of early micrometastases. Am J
+     Pathol. 1998;153(3):865–873. doi:10.1016/S0002-9440(10)65628-3. PMID 9736035.
+5. Braun S, Vogl FD, Naume B, Janni W, Osborne MP, Coombes RC, et al. A pooled analysis of bone marrow micrometastasis
+     in breast cancer. N Engl J Med. 2005;353(8):793–802. doi:10.1056/NEJMoa050434. PMID 16120859.
+6. Meng S, Tripathy D, Frenkel EP, Shete S, Naftalis EZ, Huth JF, et al. Circulating tumor cells in patients with breast cancer
+    dormancy. Clin Cancer Res. 2004;10(24):8152–8162. doi:10.1158/1078-0432.CCR-04-1110. PMID 15623589.
+7. Pan H, Gray R, Braybrooke J, Davies C, Taylor C, McGale P, et al. 20-year risks of breast-cancer recurrence after stopping
+     endocrine therapy at 5 years. N Engl J Med. 2017;377(19):1836–1846. doi:10.1056/NEJMoa1701830. PMID 29117498.
+8. Nguyen B, Fong C, Luthra A, Smith SA, DiNatale RG, Nandakumar S, et al. Genomic characterization of metastatic patterns
+     from prospective clinical sequencing of 25,000 patients. Cell. 2022;185(3):563–575.e11. doi:10.1016/j.cell.2022.01.003.
+     PMID 35120664. Data: cBioPortal study msk_met_2021 (CC BY-NC-ND 4.0).
+9. Riihimäki M, Thomsen H, Sundquist K, Sundquist J, Hemminki K. Clinical landscape of cancer metastases. Cancer Med.
+     2018;7(11):5534–5542. doi:10.1002/cam4.1697. PMID 30328287.
+10. Altrock PM, Liu LL, Michor F. The mathematics of cancer: integrating quantitative models. Nat Rev Cancer.
+     2015;15(12):730–745. doi:10.1038/nrc4029. PMID 26597528.
+11. Aguirre-Ghiso JA. Models, mechanisms and clinical evidence for cancer dormancy. Nat Rev Cancer. 2007;7(11):834–846.
+     doi:10.1038/nrc2256. PMID 17957189.
+
+
+                                                                19
+12. Riihimäki M, Hemminki A, Sundquist J, Hemminki K. Patterns of metastasis in colon and rectal cancer. Sci Rep.
+     2016;6:29765. doi:10.1038/srep29765. PMID 27416752.
+13. Stensland KD, Caram MEV, Herr DJ, Burns JA, Baker L, Kim HM, et al. National long-term survival estimates after radical
+     prostatectomy for prostate cancer. Urology. 2024;184:135–141. doi:10.1016/j.urology.2023.10.018. PMID 37951360.
+14. Potter AL, Costantino CL, Suliman RA, Haridas CS, Senthil P, Kumar A, et al. Recurrence after complete resection for non-
+     small cell lung cancer in the National Lung Screening Trial. Ann Thorac Surg. 2023;116(4):684–692.
+     doi:10.1016/j.athoracsur.2023.06.004. PMID 37356517.
+15. Nors J, Iversen LH, Erichsen R, Gotschalck KA, Andersen CL. Incidence of recurrence and time to recurrence in stage I to III
+     colorectal cancer: a nationwide Danish cohort study. JAMA Oncol. 2024;10(1):54–62. doi:10.1001/jamaoncol.2023.5098.
+     PMID 37971197.
+16. National Cancer Institute. SEER Cancer Stat Facts: Prostate Cancer; Female Breast Cancer; Lung and Bronchus Cancer;
+     Melanoma of the Skin; Colorectal Cancer. SEER 21 registries (excluding IL), 2016–2022. https://seer.cancer.gov/statfacts/
+     (pages prost, breast, lungb, melan, colorect). Accessed 24 November 2026.
+17. Centers for Disease Control and Prevention. U.S. Cancer Statistics Stat Bites: Prostate Cancer; Female Breast Cancer; Lung
+     Cancer; Colorectal Cancer. USCS data 2019–2023. https://www.cdc.gov/united-states-cancer-statistics/publications/.
+     Accessed 24 November 2026.
+18. Allard WJ, Matera J, Miller MC, Repollet M, Connelly MC, Rao C, et al. Tumor cells circulate in the peripheral blood of all
+     major carcinomas but not in healthy subjects or patients with nonmalignant diseases. Clin Cancer Res. 2004;10(20):6897–
+     6904. doi:10.1158/1078-0432.CCR-04-0378. PMID 15501967.
+19. Cristofanilli M, Budd GT, Ellis MJ, Stopeck A, Matera J, Miller MC, et al. Circulating tumor cells, disease progression, and
+     survival in metastatic breast cancer. N Engl J Med. 2004;351(8):781–791. doi:10.1056/NEJMoa040766. PMID 15317891.
+
+
+
+
+                                                               20
+
