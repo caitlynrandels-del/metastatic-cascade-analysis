@@ -1,0 +1,1202 @@
+  A stochastic cascade model of metastatic dissemination calibrated to
+  multiple public databases: effects of an absorptive buffer and optional
+          domain layers at equal precision, and reproducibility
+                                               Caitlyn Randels
+                                       Manuscript prepared November 2026
+
+Abstract
+Background. Metastatic spread is inefficient: most disseminated cells are lost and a minority persist in a
+dormant state before outgrowth. Whether an explicit absorptive buffer for disseminated cells, and further
+domain layers, change the conclusions of a calibrated cascade model depends on calibration to public data and
+on the precision with which comparisons are made. Earlier runs of the same model established its dose–
+response behavior; this study builds on them and does not re-test it.
+Methods. An agent-based, discrete-time stochastic cascade model (120 monthly steps; five tumor types:
+prostate, ER+ breast, lung, melanoma, colorectal) with patient-level shedding heterogeneity was recalibrated
+from scratch in 16 scenarios to MSK-MET organ-involvement data and literature anchors, and compared with
+a MetMap supplement, metsDB, TCGA and SEER summaries. A switchable sponge (a saturable buffer with
+gated entry, permeability and deformable capacity) and seven optional domain layers were tested ON versus
+OFF. Comparisons were run with an adaptive stopping rule (seeds added until the 95% Wilson half-width was
+≤ 0.01 for P(overt), P(reservoir) and P(eliminated)): 3.82 million runs in 770 conditions. A preflight of all
+components was passed first, and every parameter update was passed through a six-step validated update
+sequence.
+Results. All 399 of 399 adaptive conditions reached the precision target and none reached its run cap. All 16
+calibrations reproduced the preceding run’s parameter files byte for byte (32 of 32 files). With the sponge ON,
+P(overt) was 13.3% (95% CI 12.7–14.1%) versus 17.2% (16.4–18.1%) with it OFF (paired difference −0.039,
+95% CI −0.044 to −0.034), the reservoir rose by 0.108, elimination fell by 0.071 and the median first overt
+lesion moved from month 51 to 62. The strongest single parameters downstream of shedding reached
+P(eliminated) of 0.72–0.76 with the sponge ON versus 0.86–1.00 OFF, and the sponge flattened the
+dependence on intervention start month. Combining a closed sponge circulation gate with a raised checkpoint
+threshold gave P(eliminated) 0.988 (additive interaction +0.197). Sponge capacity had a small effect (≤ 0.012
+in P(overt)). With the sponge OFF, enabling all layers worsened the composite fit loss (7.99 versus 5.75;
+paired difference +2.24, CI +0.33 to +4.28), mainly through the extracellular-matrix layer. 22 of 192 pairwise
+elimination interactions had |z| > 3. The update sequence ran on all 291 updates and made no value correction
+outside its deliberate self-test.
+Conclusions. At equal precision, the sponge lowers overt-lesion probability and delays onset but caps the
+achievable elimination, so conclusions about intervention benefit depend on whether such a buffer is present.
+The model reproduces the public data only partly (multi-organ spread and co-occurrence are underfit), the
+layers are untuned overlays, and all conclusions are conditional on a toy model. No clinical claims are made.
+Keywords: metastasis; dormancy; disseminated tumor cells; organotropism; agent-based model; stochastic
+simulation; adaptive precision; model calibration; reproducibility; mathematical oncology
+
+1. Introduction
+Metastasis is commonly decomposed into release of cells from a primary tumor, survival in the circulation,
+arrest and establishment in a distant organ, a period of dormancy of variable length, and outgrowth [1–3].
+Three quantitative regularities recur in experimental and clinical data. First, the process is inefficient: in an
+
+
+                                                       1
+intraportal injection model, 82.1% of injected melanoma cells extravasated, yet only 0.018% formed
+macroscopic tumors after 13 days, and 36.1% persisted as solitary non-proliferating cells [4]. Second,
+disseminated cells can persist for long periods: bone-marrow micrometastasis was detected in 30.6% of 4,703
+patients with stage I–III breast cancer [5], circulating tumor cells were detected 7–22 years after mastectomy in
+a selected series [6], and distant recurrence in ER-positive breast cancer continues at a steady rate between
+years 5 and 20 [7]. Third, tumor types differ in the organs in which overt metastases are recorded [8,9].
+Mechanistic mathematical models are used to ask which stage of this cascade most strongly shapes the overall
+burden of disseminated disease [10,11]. Two issues limit what such models can say. The first is calibration:
+cohort data typically constrain the cumulative incidence of overt disease and the distribution of involved
+organs, whereas stage-specific quantities such as shedding rate, per-cell colonization efficiency and clearance
+rates enter through products that cohort data cannot separate. The second is precision: conclusions about
+interventions are drawn from comparisons between simulated conditions, and a difference that is small relative
+to Monte Carlo error cannot be distinguished from none. A fixed number of simulated runs per condition gives
+very different precision for different quantities, so a conclusion of “no effect” at one sample size may reverse
+at another.
+This study reports a complete rerun of a stochastic cascade model, with all calibrations and all simulation sets
+redone from scratch against targets rebuilt from raw public files, and with comparisons carried out to a
+prespecified precision. The study builds on results from earlier runs of the same model (a hand-set
+parameterization and a calibration to cumulative-incidence data, which established the dose–response behavior
+of the model parameters). Those results are inputs here and are not re-tested. The questions are: (i) whether
+switching a saturable absorptive buffer (the “sponge”) ON or OFF changes outcomes, and by how much, when
+every comparison is measured at equal precision; (ii) how seven optional domain layers (materials, physics,
+heat transfer, immune surveillance, stromal niche, extracellular matrix and secondary seeding) change the fit to
+public data and the outcomes, and whether they do so with the sponge OFF as well as ON; (iii) how robust the
+fits to public data are to the choice of calibration scenario and data source; (iv) whether a validated six-step
+update sequence applied to every parameter update changes any result; and (v) which conclusions of the
+preceding run (v3) are reproduced and which are revised.
+
+2. Methods
+2.1 Model
+Each run simulates one hypothetical non-metastatic primary tumor over 120 monthly steps (month 0
+corresponds to diagnosis). Cells are released from the primary continuously; the number released in each
+month is Poisson with mean s·m·f, where s is the base shedding rate, m a multiplier (default 1) and f a patient-
+level factor drawn once per run from a Gamma distribution with mean 1 and shape k (patient-level
+heterogeneity in shedding; fitted, §2.4). Each cell carries three fixed attributes drawn uniformly at random: an
+epigenetic-state variable in [0,1], an immune-evasion value in [0.3, 0.7] and a fitness value in [0,1]. A cell is in
+one of the states circulating, dormant, overt (an established lesion), cleared, or lost at failed seeding.
+In each month, a circulating cell is cleared with probability c·m_c·(1 − 0.5·e), where c is the base circulating
+clearance probability, m_c a multiplier and e the cell’s normalized immune-evasion value (probability capped
+at 0.99). A surviving circulating cell arrests with probability a (1.0 in the calibrated model) in an organ drawn
+in proportion to the organ-permissiveness values of the tumor type. The arrested cell is then evaluated at an
+establishment checkpoint: a weighted four-feature score (weights 0.30, 0.25, 0.25, 0.20) combining the
+deviation of the cell’s epigenetic state from the population mean, agreement between its fitness and a load-
+dependent set-point, the average of its fitness and the permissiveness of the organ, and the proximity of its
+epigenetic state to the origin state (0.5). A score at or above the checkpoint threshold θ (default 0.65) commits
+
+
+                                                         2
+the cell to seeding; a score from θ/2 to θ leaves the cell circulating, to be re-evaluated in the following month; a
+score below θ/2 removes the cell. A committed cell seeds the organ if the product of its fitness, organ
+permissiveness and a mixing term (0.55 + 0.45 × epigenetic state) reaches the seeding threshold; otherwise it is
+lost. Seeded cells become dormant with an initial depth of 0.8.
+Each month, a dormant cell is cleared with probability d·m_d·(1 − 0.5·e) (d the base dormant clearance
+probability, m_d a multiplier). Dormancy depth is restored toward 1 at a rate 0.25·k·(1 − depth), where k ∈
+[0,1] is the dormancy-maintenance strength (default 0). A surviving dormant cell attempts reawakening with
+probability min(1, x·epigenetic state·(1 − k)·(1.25 − depth)·(0.4 + organ permissiveness)), where x is a tumor-
+type-specific reawakening scale. A reawakening attempt passes through the same establishment checkpoint
+(outcomes: removal, hold, or commit). A committed cell halves its dormancy depth and colonizes the organ if
+its fitness-based value exceeds a colonization threshold (0.30 in the preferred organ, 0.42 elsewhere, plus an
+optional colonization barrier) and an acceptance draw (probability 0.65) succeeds; otherwise dormancy depth
+increases by 0.2 and the cell remains dormant. The checkpoint threshold is raised by 0.2 when the number of
+live disseminated cells exceeds 40, and the set-point and score weights change when that number exceeds 64.
+Random draws are generated by a counter-based generator keyed by seed, cell identifier, month and event
+type, so that a cell’s fate does not depend on how cells are partitioned across processing units. Tumor-type-
+specific inputs are the organ-permissiveness values (four organs per type) and the reawakening scale x. The
+preferred organ is the organ with the highest permissiveness.
+Four organs are modeled per tumor type: prostate (bone, lung, liver, lymph), ER+ breast (bone, lung, liver,
+brain), lung (lung, bone, liver, brain), melanoma (lung, skin, liver, brain) and colorectal (liver, lung, bone,
+peritoneum). Each type has its own organ-permissiveness values and reawakening scale. The model structure,
+the transition rules and all fixed constants not mentioned in §2.4 are unchanged from the preceding runs of this
+model.
+
+2.2 Sponge, optional layers and experiment design
+The sponge is a saturable absorbent compartment that changes cell fates. It has five compartments: a
+circulation reservoir and one reservoir per organ. Each month a circulating cell enters the circulation reservoir
+with probability g_c·a, and a committed dormant-exit attempt (a dormant cell that woke and passed the
+establishment checkpoint) is held by its organ’s reservoir with probability g_d·a, before it can try to colonize;
+here g_c and g_d are the circulation and dormancy-exit gates (defaults 0.10 and 0.50) and a = max(0, 1 −
+fill/capacity) is the availability computed from the previous month’s reconciled fill. Fill is measured in
+activity-weighted load units: a held circulating cell carries 7 units and a held dormancy-exit attempt 4 units.
+Default capacity is 40 units per compartment. Each month each held cell is released with probability p
+(permeability, default 0.05, a mean hold of about 20 months), back to circulation or back to dormancy in its
+organ. Capacity is deformable: it stretches toward a hard cap of 3× capacity in proportion to a moving average
+of the fill fraction (deformability 0.5) and relaxes at 0.2 per month when load falls. An optional clearance
+probability (“kill”, default 0) removes held cells. No sponge parameter is measured in any public dataset; all
+are assumptions and were swept (capacity 1–448, permeability 0.002–1, circulation gate 0–0.9, dormancy-exit
+gate 0–1, clearance 0–0.5, deformability 0–1). With the sponge ON, “eliminated” additionally requires no
+sponge-held cell at month 120, and “reservoir” means a dormant or sponge-held cell.
+A separate bookkeeping sponge, which is observational only, reads copies of the monthly summaries (census
+difference between partitions, activity-weighted load, heat-trace increments and homeostatic load), uses no
+random numbers and never writes model state. It was used to check conservation and was verified not to
+change any outcome (§3.1). In this study the biological sponge is a standard switchable layer in the same way
+as the optional layers below: the configuration is a dictionary of layer switches (sponge, materials, physics,
+
+
+
+                                                         3
+  heat, immune, niche, ecm, reseed), each either on or off or a dictionary of parameter overrides; an absent or
+  false switch is identical to the layer not existing (checked on same-seed runs, §3.1).
+  Seven optional layers were defined (Table 1). Every numeric layer parameter is an assumption: no verifiable
+  published values were found for these abstract model quantities, the structures follow standard concepts, and
+  the layers are untuned overlays. A layer acts on the model only as listed, so layers that act through the sponge
+  are expected to be neutral with the sponge OFF, and the heat layer is an observer; both expectations were
+  tested rather than assumed.
+  Table 1. Sponge and optional layers.
+    Layer (switch)              Acts on                 Mechanism                                                            Parameters
+                                                                                                                             (assumptions)
+    Sponge (sponge)             Circulating cells;      Capacity-limited reservoirs with gated entry, permeability,          Gates 0.10/0.50; capacity
+                                dormancy-exit           deformable capacity up to a hard cap, activity-weighted              40; permeability 0.05;
+                                attempts                content, fill-gradient trace                                         hard cap ×3;
+                                                                                                                             deformability 0.5;
+                                                                                                                             clearance 0
+    Materials (materials)       Sponge only             Porosity scales effective capacity; saturation curve 1 −             Porosity 0.7 (reference
+                                                        (fill/capacity)^n; hysteresis in release; elasticity sets how fast   0.5); n = 2; hysteresis
+                                                        capacity stretches                                                   0.5; elasticity 0.5
+    Physics (physics)           Sponge only             Pressure-driven entry (gate × (1 + k_p·load), capped ×3);            k_p 1; D 1; k_m 2
+                                                        diffusion of release between compartments; mechanical
+                                                        compression of over-full compartments
+    Heat (heat)                 Observation only        Fill fraction treated as a temperature that diffuses toward the      Diffusion 0.2; dissipation
+                                                        compartment mean and dissipates; the field is logged and             0.1 per month
+                                                        never fed back
+    Immune (immune)             Circulating and         Clearance × (1 + boost/(1 + active cells/K)): strong at low          Boost 1; K = 5 cells
+                                dormant clearance       disseminated load, exhausted at high load
+    Niche (niche)               Dormant cells in the    Capacity-limited stromal niche: while occupancy is below the         Protection 0.5; 5 slots;
+                                preferred organ         slot number, dormant clearance there is × (1 − protection)           restore bonus 0.02 per
+                                                        and dormancy depth is restored faster                                month
+    Extracellular matrix        Arrest routing;         Assumed ordinal organ stiffness (bone 1.0 > skin 0.5 > liver         Arrival weight × (1 +
+    (ecm)                       colonization            0.4 > lung 0.3 > lymph = peritoneum 0.2 > brain 0.1) weights         0.5(s − mean)); threshold
+                                threshold               arrival and lowers the colonization threshold                        − 0.05 × standardized
+                                                                                                                             stiffness
+    Secondary seeding           New circulating cells   Each overt lesion sheds Poisson(rate) new circulating cells          Rate 0.02 per lesion per
+    (reseed)                                            per month that inherit the parent’s attributes; capped at 200        month
+                                                        per partition; motivated by multi-organ involvement and site
+                                                        co-occurrence in MSK-MET [8,12]
+  All numeric values are assumptions without a citation. Layers materials and physics act only through the sponge.
+
+  Eight core parameters of the cascade were perturbed singly and in combination (Table 2): shedding rate
+  (multiplier), circulating-cell clearance (multiplier), dormant-cell clearance (multiplier), dormancy maintenance
+  (0 to 1), global organ permissiveness (multiplier), preferred-organ permissiveness (multiplier), establishment-
+  checkpoint threshold (default 0.65 in the earlier fit; 0.648 here) and a colonization barrier (added to the
+  colonization threshold). The six sponge parameters were swept in the same way. Eight simulation experiments
+  were run, each with the same seeds in every condition (seed = a type-specific offset plus the run index) so that
+  comparisons within an experiment are paired. In adaptive experiments, seeds were added in batches of 200 per
+  tumor type (minimum 400) until the 95% Wilson half-width of the pooled estimate of each of P(any overt
+  lesion), P(reservoir) and P(eliminated) was ≤ 0.01, or until a cap on seeds per type was reached (6,000 for the
+  baseline; 2,400 for ablation, timing, pairs and saturation). Conditions therefore end with different seed counts;
+  paired analyses use the common set of (type, seed) pairs, and interaction standard errors use each condition’s
+  own n. Per-batch checkpoints allowed an interrupted job to resume.
+  Table 2. Simulation experiments.
+Experiment                  Content                                                             Conditions       Seeding                       Runs
+Baseline (00)               Sponge OFF; sponge ON with the main-fit parameters; and             5                adaptive, 1,400–1,800         41,000
+                            three recalibrated sponge variants (default sponge, fitted                           seeds/type (cap 6,000)
+                            circulation gate, sponge clearance 0.05)
+Single-parameter            Eight core parameters (OFF and ON) and six sponge                   145              fixed, 500 seeds/type         362,500
+sweeps (01)                 parameters (ON)
+
+
+
+                                                                            4
+Onset timing (03)         Five interventions OFF and ON, plus sponge clearance 0.05         90       adaptive, 1,000–1,800       686,000
+                          ON; start months 1, 6, 12, 24, 36, 60, 84, 108                             seeds/type (cap 2,400)
+Pairs (04)                Pairs of core and sponge parameters, each with the sponge OFF     236      adaptive, 400–2,000         1,753,000
+                          and/or ON, and their single-parameter references                           seeds/type (cap 2,400)
+Sensitivity (05)          Reduced single-parameter set (24 conditions) on each of eight     192      fixed, 300 seeds/type       288,000
+                          alternative calibrations, sponge OFF
+Saturation (07)           Sponge capacity 2–448 × shedding load ×1 to ×64;                  36       adaptive, 1,600–2,000       350,000
+                          deformability 0 and 1 at capacity 40                                       seeds/type (cap 2,400)
+Layer ablation (08)       No layer, each layer alone (7), all layers, and each leave-one-   32       adaptive, 1,600–1,800       272,000
+                          out (7), with the sponge OFF and ON                                        seeds/type (cap 2,400)
+Checkpoint profile (09)   Establishment-checkpoint threshold 0.30–0.70 (17 values),         34       fixed, 400 seeds/type       68,000
+                          sponge OFF and ON
+  Totals: 770 conditions and 3,820,500 runs; 399 adaptive conditions (3,102,000 runs) and 371 fixed-size conditions (718,500 runs).
+
+  2.3 Computational framework used as the method
+  The model was implemented in the author’s Oroboro framework, a set of coordination and consistency
+  components for agent-based simulation. Its components, with standard-terminology equivalents in parentheses,
+  were as follows. The Nexus component (a coordination layer) holds registry, archive and telemetry records and
+  exchanges a reduced summary of the live-cell state between processing units. State reduction and relay
+  chunking (domain decomposition) divide the cells into K = 4 independent partitions (cell identifier modulo K),
+  each of which sees only its own cells and the coordination-layer summary from the preceding month. The
+  Levy ledger is an event-weighted activity score that assigns integer weights to event types (clearance +1,
+  release from the primary +7, seeding failure +2, colonization +14, reawakening attempt +4); it is a conserved
+  accounting quantity used for consistency checks and does not enter any transition probability, except that it is
+  the unit in which sponge content is measured. The Sky salience engine implements the establishment
+  checkpoint described in §2.1 (commit, hold and removal bands at θ and θ/2). The homeostasis component
+  implements the load-dependent elevation of the checkpoint threshold (+0.2 above 40 live cells) and the
+  associated set-point. A Genesis record stores the identity of the originating primary and requires every
+  recorded cell history to trace to a release event. A two-layer mesh-consensus rule (an event ledger and a per-
+  organ heat-trace field must agree) is required for each colonization to be retained. Delta reconciliation
+  compares a whole-system run with a decomposed run of the same seed.
+  The sponge of §2.2 is the framework’s absorption intermediary: a porous medium that sits between the
+  independent reduced states (the partitions) and their reconciled whole, absorbs local deltas, heat signatures,
+  load and mesh noise without tight coupling, and has a capacity (fill limit) and a permeability (release rate). Its
+  mappings are: membrane/locking as the gated outer skin; the Levy ledger as the measure of absorbed content;
+  HardCapIntegration as the saturation point; a malleable, deformable body (capacity stretches and relaxes); and
+  the heat-trace field as the visible fill gradient. The sponge does not replace the coordination layer or the origin
+  record and owns neither identity nor registry; it acts as the relational medium between them. Partitions write to
+  the sponge, and its state reaches them only through the lagged, reconciled whole (previous month’s total fill
+  per compartment), the same channel used by the homeostatic threshold, so partitions are never coupled
+  directly. Framework components that are not otherwise used act as background processors (observers); they
+  were verified not to change any per-cell outcome.
+  Every parameter update was passed through a six-step update sequence (code-named for its steps): (1) “quick
+  fix”: the proposed change is applied to a staged copy and the live parameters are untouched; (2) “UPDATE
+  ALL”: the change is propagated to every dependent file after verification; (3) “undo”: the staged copy is
+  discarded and the live state is required to equal the pre-update snapshot byte for byte (SHA-256); (4)
+  timestamp: the change is logged with a time stamp and before/after hashes; (5) “do it again”: the same change
+  is re-applied from the restored snapshot and a byte-identical result is required; and (6) “syntax” →
+  “autocorrect”: schema, types and ranges are validated and only clearly invalid formatting is corrected (a
+  numeric string to a number; a probability outside [0,1] clamped), each correction is logged, and non-finite or
+  negative positive-only values are rejected, in which case the update is not applied. The trigger of step 6,
+
+                                                                         5
+  labeled “throwing a redstone torch at it” by the author, fires this validation pass and adds no further semantics.
+  The sequence ran on the initial parameter set, every iterate update, best-iterate selection and the final writes of
+  each calibration, on every parameter set registered for a sweep, and (as validation only) on every parameter
+  override in a sweep; a failed verification stops the run.
+  Before any main calibration or simulation, a preflight self-test of the components was run and was required to
+  pass (§3.1). It covered dataset presence and row counts, rebuilt targets, determinism, the identity of a disabled
+  sponge with an absent sponge, observer neutrality, whole-versus-decomposed reconciliation with the sponge
+  OFF and ON, each layer’s toggle with the sponge OFF and ON, the update sequence (including inside a
+  calibration iterate, with a self-test containing deliberately invalid updates), and the stop-rule mechanics. In
+  every condition of every experiment, 15 paired runs were additionally simulated as a whole system and as a K
+  = 4 decomposition and compared on all state arrays and a hash of the per-cell signature, and the same runs
+  were repeated with the observers attached (11,550 reconciliation checks and 11,550 observer checks in total).
+  The             model            source          file           oro_cascade.py           has            SHA-256
+  9ebcb639723ba074bb3199298f3fd220a2aa37857d9981b6ef31af15a797ca78.
+
+  2.4 Data sources and calibration
+  Only openly downloadable or queryable material was used, without login; anything blocked was skipped and
+  not worked around. Raw files were downloaded on 26 November 2026 and endpoints were re-checked before
+  the present run. All aggregate targets were rebuilt from the raw files in this run and all 11 target files were
+  byte-identical to the preceding build. All 23 PubMed identifiers cited in the source documentation were re-
+  verified through NCBI E-utilities on 26 November 2026. Table 3 lists the sources, their terms and their use,
+  and Table 4 the calibration targets.
+  Table 3. Data sources, access and use.
+Source                 Access and terms                            Use                                    Status
+MSK-MET [8]            cBioPortal study msk_met_2021 and           Calibration targets (per-organ         Used; five matched subtypes (2,172
+                       Zenodo record 5801902 (CC BY 4.0; the       involvement; multi-organ               prostate, 1,524 breast ductal
+                       bundled LICENSE file states ODbL 1.0,       fraction); validation (first-site      HR+/HER2−, 4,064 lung
+                       attribution and share-alike)                shares, site co-occurrence, site       adenocarcinoma, 864 cutaneous
+                                                                   counts)                                melanoma, 3,197 colorectal MSS
+                                                                                                          patients)
+MetMap 500 [13]        Open-access supplement (PMC8439149,         Comparison and validation;             Used from the supplement; xenograft
+                       CC BY); DepMap figshare direct              colonization prior in one              context, not patient frequency. Lineage-
+                       download returned HTTP 403 and was          alternative calibration                matched lines: prostate 4, ER+/HER2−
+                       not bypassed                                                                       breast 7, lung adenocarcinoma 48,
+                                                                                                          melanoma 40, colorectal non-MSI 15
+metsDB [14]            Open web download, no login; no             Validation: organ distribution of      Used as context only (sampling reflects
+                       explicit data licence found; only           metastatic samples                     study design)
+                       aggregate sample counts used
+TCGA PanCancer         Public API, open-access tier; attribution   Validation: M1 fraction at             Used; prostate has no M-stage attribute
+Atlas via cBioPortal   requested                                   diagnosis and new-tumor-event
+[15–17]                                                            fraction (type ranking)
+SEER Cancer Stat       U.S. government work; public statistical    Validation: percent distant stage at   Used; breast is all subtypes and lung all
+Facts [18]             summaries                                   diagnosis (type ranking)               histologies
+MetaTropismDB [19]     Portal returned HTTP 500 (http) and         —                                      Skipped; no data used (article text read
+                       timed out (https) on 26 November 2026                                              for context only)
+                       at 3:30 PM, 3:34 PM and 5:42 PM PT
+DepMap figshare        HTTP 403, re-checked once at 5:42 PM        —                                      Skipped, not bypassed (supplement used
+MetMap download        PT                                                                                 instead)
+GEO; SEER*Stat case-   GEO metadata gives sample labels only;      —                                      Not used
+level data; GDC API;   SEER*Stat requires a signed data-use
+cBioPortal mutation    agreement; GDC reachable but not
+data                   needed
+
+
+
+
+                                                                       6
+  Table 4. Calibration targets and sources.
+Target                                          Value used (range)           Source                                        Status
+Fraction of shed cells lost in circulation      0.179                        Luzzi 1998 [4]: 82.1% extravasated (mouse)    Derived;
+                                                                                                                           experimental
+Ever-dormant fraction of shed cells             0.361                        Luzzi 1998 [4]: solitary non-proliferating    Derived;
+                                                                             cells                                         experimental
+ER+ breast P(≥ 1 disseminated cell alive) at    0.306                        Braun 2005 [5]: 30.6% of 4,703 (all           Derived; month-120
+month 120                                                                    subtypes)                                     mapping assumed
+Prostate, cumulative metastasis incidence, 10   0.044 (0.035–0.055)          Stensland 2024 [20]: 4.4% after radical       Verified; post-
+y                                                                            prostatectomy                                 prostatectomy cohort
+ER+ breast, distant recurrence, 10 y            0.15 (0.087–0.27)            Pan 2017 [7]: years 5–20 risks by stratum     Derived assumption
+Lung, overt recurrence, 5 y                     0.1646 (0.135–0.196)         Potter 2023 [21]: 20.1% 5-y recurrence ×      Derived
+                                                                             81.9% distant-involving
+Colorectal, recurrence, 5 y                     0.116 (0.068–0.288)          Nors 2024 [22]: stage II colon 11.6%; range   Assumption
+                                                                             stage I colon to stage III rectal             (recurrence not all
+                                                                                                                           distant)
+Melanoma incidence                              None                         No verified source                            —
+Organ share of lesions per type                 MSK-MET involvement          MSK-MET [8]                                   Derived from patient-
+(renormalized over the four model organs)       proportions                                                                level data
+Multi-organ fraction (≥ 2 of 4 model organs     Pooled mean 0.608 (per       MSK-MET [8]                                   Derived from patient-
+among patients with ≥ 1)                        type 0.528–0.703)                                                          level data
+  Not used in fitting (validation only): MSK-MET first-site shares, site co-occurrence odds ratios, site and organ counts; MetMap
+  penetrance; metsDB sample sites; TCGA M-stage and new-tumor events; SEER stage.
+
+  Calibration was a bounded iterative search that minimized a composite loss, the mean squared standardized
+  deviation (z) over all terms. Terms and tolerances were: circulation loss (0.02), ever-dormant fraction (0.03),
+  ER+ breast disseminated-cell prevalence (0.03), organ-share total variation distance (TVD; 0.05), multi-organ
+  fraction (0.05) and each incidence target ((upper − lower)/4). The checkpoint-threshold step was capped at
+  ±0.03 per round, the frailty-shape step at ×0.7–1.4 (floor 0.05), and the best iterate was selected and re-
+  evaluated at full size (20,000 runs per type for the main and default-sponge scenarios, 10,000 for the lighter
+  scenarios, 5,000 for sensitivity and profile scenarios). Sixteen scenarios were calibrated from scratch (Table 7):
+  the main fit with the sponge OFF; refits with the default sponge ON, with only the sponge circulation gate
+  fitted to the ever-dormant target (checkpoint frozen) and with a sponge clearance of 0.05; a fit without patient-
+  level heterogeneity; a fit to first-site rather than involvement shares; a fit using MetMap penetrance as the
+  colonization prior (arrival fitted to MSK-MET); two fits with the dormant clearance probability ×0.3 and ×3; a
+  fit with the disseminated-cell prevalence read at month 12; fits at the lower and upper incidence bounds; and
+  four fits with the shedding rate fixed at 0.01, 0.1, 0.5 and 2.0 per month.
+
+  2.5 Outcomes
+  Outcomes were recorded at month 120: overt lesions (count, organ and month of first appearance), dormant
+  cells alive, sponge-held cells, circulating cells alive, cells cleared and cells lost at seeding. The principal
+  outcomes were P(any overt lesion), P(reservoir) (any dormant or sponge-held cell) and P(eliminated) (no overt
+  lesion, no dormant cell and no sponge-held cell). Further outcomes were the fraction of shed cells cleared, the
+  ever-dormant fraction of shed cells, the share of lesions in the preferred organ, the organ-share TVD against
+  MSK-MET, the fraction of patients with lesions in at least two model organs, and the composite calibration
+  loss of the preceding section evaluated on the simulation sets. The median month of first overt lesion was
+  computed among runs with an overt lesion.
+
+  2.6 Statistics
+  Proportions are reported with Wilson 95% confidence intervals. Paired differences between conditions (for
+  example sponge ON minus OFF) were computed on common (type, seed) sets and their 95% intervals
+  obtained by bootstrap over seeds (2,000 resamples for baseline contrasts and 1,000 for composite ablation
+  quantities, stratified by type, using the basic interval for the baseline value of loss and TVD because their
+  resampling distributions are biased). Pairwise interaction was measured as the additive interaction P_AB −
+  P_A − P_B + P_0 for P(eliminated), with a standard error from the four binomial variances at each condition’s
+
+
+                                                                         7
+  own n and a z-score; interactions with |z| > 3 are called resolved. A Bliss excess for P(eliminated), P_AB − (1
+  − (1 − P_A)(1 − P_B)), was also computed. For onset series, flattening by the sponge is the paired difference,
+  OFF minus ON, between the loss in P(eliminated) from an intervention started at month 1 and one started at
+  month 108. Spearman correlation was used for rank comparison of tumor types (n = 5). The precision of the
+  stop rule is reported as the largest half-width of the three principal outcomes. No hypothesis tests were used for
+  comparisons between conditions and no adjustment for multiplicity was made. As an independent check, the
+  principal outcomes (P(overt), P(dorm), P(reservoir), P(eliminated), mean shed) of every condition were
+  recomputed from the per-run records (770 conditions, 3,820,500 runs) and compared with the stored
+  summaries; the largest absolute difference was 2.2e-16. Intervals quantify Monte Carlo error only.
+
+  3. Results
+  3.1 Preflight, stop-rule outcome and consistency audits
+  The preflight self-test passed at 5:48:22 PM PT on 26 November 2026, before any main calibration or
+  simulation was started, with no failed check (recorded as 42 of 42 checks in the run record; the itemized log
+  lists 43 passing lines, grouped in Table 5). The test parameter set was the preceding calibrated parameters
+  because the new fit did not yet exist. Same-seed determinism (OFF and ON, each run twice) gave 0
+  mismatches in 200 runs; a disabled sponge was identical to an absent sponge (0 of 100 mismatches); an
+  enabled sponge changed 65 of 100 runs, so the switch is active; the bookkeeping sponge’s conservation and
+  activity-score checks failed in 0 of 100 runs; attaching the observers changed no per-cell signature (0 of 100);
+  and whole-versus-decomposed reconciliation was exact with the sponge OFF and ON (0 of 100 inconsistent
+  each). For each of the seven layers, a disabled layer was identical to an absent layer (0 mismatches in 50 runs
+  per case at 16-fold shedding) and reconciliation failed in none; the materials and physics layers changed 0 of
+  50 runs with the sponge OFF and 50 of 50 with it ON, the heat layer changed none in either state, and the
+  immune, niche, extracellular-matrix and secondary-seeding layers changed 40–50 of 50 runs in both states, as
+  designed. The update-sequence self-test, containing deliberately invalid updates, made 2 corrections (a clamp
+  and a type fix) and rejected 1 non-finite update; the stop-rule test stopped on precision with 60 seeds per type
+  (largest half-width 0.0554 at a test target of 0.06) and on the cap when the cap (40 seeds per type) was reached
+  first.
+  Table 5. Preflight self-test (all checks passed).
+Component                Checks           Content
+                         passed
+Dataset                  8                MSK-MET sample, patient and diagnosis-timeline files (25,779; 25,779 and 125,873 data lines); metsDB
+                                          bulk, single-cell and spatial tables (1,786; 296 and 45 data lines); 25 TCGA files; 25 MetMap supplement
+                                          files
+Targets                  8                Seven aggregate target files rebuilt from raw (5, 25, 30, 48, 52, 6 and 5 rows) and the prior verified targets
+                                          (0.306, 0.179, 0.361)
+Sponge                   5                Determinism; disabled equals absent; enabled is active; bookkeeping conservation; fill-gradient and hard-
+                                          cap fields present
+Observers                1                Background processors and bookkeeping sponge attached change no per-cell signature
+Reconciliation           2                Whole versus 4-partition reconciliation, sponge OFF and ON
+Layer toggles            14               Seven layers × sponge OFF/ON: disabled equals absent; expected neutral or active; reconciliation
+Update sequence          3                Active inside a calibration iterate; six steps with self-test; sweep parameter sets pass through the sequence
+Stop rule                2                Precision path and cap path; configuration of the main runs
+  Total 43 itemized passing lines; the run record states 42 checks.
+
+  The sponge toggle was made live at 6:35:08 PM PT, after the first main experiments had been launched. The
+  layer-switch configuration reproduced the earlier configuration form with 0 mismatches in 100 same-seed runs
+  for each of sponge OFF, sponge ON and sponge ON with the immune layer, and the sponge ON differed from
+  OFF in 38 of 100 runs (a different parameter set from that of the preflight). Experiments launched after this
+  point used the switch; processes already running kept their loaded code, and their outputs are unaffected by the
+  identity above.
+
+
+                                                                         8
+  Table 6. Adaptive stop-rule outcome (target: pooled 95% Wilson half-width ≤ 0.01).
+Experiment                 Mode         Conditions    Runs            Stopped on        Seeds per type (min–       Largest       Seeds per
+                                                                      precision / cap   median–max)                half-width    type,
+                                                                                                                                 preceding
+                                                                                                                                 run
+Baseline (00)              Adaptive     5             41,000          5/0               1,400–1,600–1,800          0.0098        2,000
+Layer ablation (08)        Adaptive     32            272,000         32 / 0            1,600–1,700–1,800          0.0098        500
+Onset timing (03)          Adaptive     90            686,000         90 / 0            1,000–1,600–1,800          0.0100        300
+Pairs (04)                 Adaptive     236           1,753,000       236 / 0           400–1,600–2,000            0.0100        300
+Saturation (07)            Adaptive     36            350,000         36 / 0            1,600–2,000–2,000          0.0098        150
+Single-parameter (01)      Fixed        145           362,500         —                 500–500–500                0.0192        500
+Checkpoint profile (09)    Fixed        34            68,000          —                 400–400–400                0.0213        400
+Sensitivity (05)           Fixed        192           288,000         —                 300–300–300                0.0253        300
+  All 399 of 399 adaptive conditions stopped on precision; none reached its cap. Half-widths for the fixed experiments are those of the
+  pooled estimate at the fixed seed count. Total 3,820,500 runs.
+
+  Every one of the 399 adaptive conditions met the precision target and none reached its cap (Table 6). The
+  largest half-width over the adaptive conditions was 0.0100; recomputed from the per-run records, no condition
+  exceeded 0.0100. Adaptive experiments used a median of 1,600–2,000 seeds per type: 3.4-fold the fixed
+  number of the preceding run for the layer ablation, 5.3-fold for timing and pairs, and 13.3-fold for saturation
+  (the baseline stopped at a median of 1,600 per type against a fixed 2,000). The fixed-size experiments had
+  pooled half-widths of 0.019 (single-parameter sweeps), 0.021 (checkpoint profile) and 0.025 (sensitivity), so
+  the ≤ 0.01 precision applies to the adaptive experiments only.
+  Consistency audits passed throughout. Of 11,550 whole-versus-decomposed reconciliation checks, 0 were
+  inconsistent, and of 11,550 observer checks 0 changed a per-cell signature; the cell-census, activity-score,
+  consensus and sponge-conservation flags were true in every run of every experiment. Independent
+  recomputation of the principal outcomes from the per-run records agreed with the stored summaries in all 770
+  conditions to within 2.2e-16 (floating-point rounding). The bookkeeping-isolation test (1,000 runs: 100 per
+  tumor type, sponge OFF and ON, with one partition’s link to the coordination layer interrupted) gave a
+  consistent replay and the same result with observers attached in 1,000 of 1,000 runs, and its conservation and
+  activity-score identities held in all 1,000 (123 runs drifted before replay and 209 contained a census
+  discrepancy that the bookkeeping sponge absorbed); its summary file was byte-identical to that of the
+  preceding run.
+
+  3.2 Calibration fit
+  In the final evaluation of the main scenario (sponge OFF; 20,000 runs per type), the four incidence targets
+  were reproduced within their stated ranges (Table 7; Figure 1A): prostate 0.0534 (95% CI 0.0503–0.0566)
+  against 0.044 (range 0.035–0.055); ER+ breast 0.1532 (0.1483–0.1583) against 0.15; lung at 5 years 0.1678
+  (0.1626–0.1730) against 0.1646; and colorectal at 5 years 0.1330 (0.1283–0.1377) against 0.116. Melanoma,
+  which had no incidence target, gave 0.1867. The fraction of shed cells lost in circulation was 0.190 against
+  0.179, and the ever-dormant fraction was 0.378 against 0.361. The latter target had not been reached by the
+  calibration of the preceding manuscript (0.285, a structural plateau); here it was reached through patient-level
+  heterogeneity in shedding (shape k = 0.168) together with the fitted checkpoint threshold (0.648), not through
+  the sponge, since the sponge-OFF main fit already attains it.
+  Two targets were not met. ER+ breast disseminated-cell prevalence at month 120 was 0.2326 against 0.306
+  (standardized deviation −2.45, tolerance 0.03), and the fraction of patients with lesions in at least two model
+  organs was 0.481 against a pooled target of 0.608 (per type model 0.174, 0.485, 0.602, 0.559, 0.586 against
+  0.528, 0.703, 0.597, 0.542, 0.670 for prostate, ER+ breast, lung, melanoma and colorectal). The two trade off:
+  raising shedding raises multi-organ spread but overshoots incidence. Organ-share distributions matched MSK-
+  MET proportions with TVD of 0.061, 0.043, 0.036, 0.013, 0.021 for prostate, ER+ breast, lung, melanoma and
+  colorectal (Figure 2; Table 7). The composite loss of the main fit was 5.02.
+
+
+                                                                      9
+  Site co-occurrence was not a fitting target and was used as validation. Among the 30 pairwise co-occurrence
+  odds ratios from MSK-MET (all five types), 27 exceeded 1 (median 3.16), whereas the main-fit model gave 19
+  above 1 (median 1.14), only 2 model values fell inside the MSK-MET 95% interval, and the rank correlation
+  between model and MSK-MET ratios was −0.34. The model therefore underrepresents the clustering of lesions
+  in the same patient, which is consistent with its underfit of the multi-organ fraction.
+  Table 7. Sixteen calibration scenarios (all reproduced byte for byte from the preceding run).
+Scenario                               Loss      Mean shedding      Heterogeneit     Circulation    Ever           ER+ breast    Multi-
+                                                 (per month)        y shape k        loss           dormant        DTC           organ
+Target                                 —         —                  —                0.179          0.361          0.306         0.608
+Main fit (sponge OFF)                  5.02      0.0339             0.168            0.190          0.378          0.233         0.481
+Sponge default                         4.64      0.0337             0.168            0.204          0.374          0.227         0.468
+Sponge gate fit                        5.47      0.0553             0.082            0.217          0.362          0.199         0.559
+Sponge clearance 0.05                  6.88      0.0658             0.082            0.291          0.331          0.191         0.568
+No patient heterogeneity               29.49     0.0216             —                0.163          0.365          0.371         0.130
+First-site shares                      6.35      0.0341             0.168            0.192          0.376          0.229         0.443
+MetMap colonization prior              36.44     0.0452             0.118            0.201          0.349          0.216         0.355
+Dormant clearance ×0.3                 4.80      0.0270             0.168            0.185          0.384          0.238         0.475
+Dormant clearance ×3                   5.43      0.0629             0.168            0.191          0.368          0.249         0.494
+Prevalence read at month 12            16.21     0.1922             0.246            0.188          0.323          0.281         0.311
+Lower incidence bounds                 8.76      0.0319             0.168            0.186          0.383          0.239         0.402
+Upper incidence bounds                 4.85      0.0436             0.168            0.190          0.376          0.232         0.551
+Shedding fixed 0.01                    11.44     0.0100             0.168            0.172          0.363          0.092         0.371
+Shedding fixed 0.1                     9.41      0.1000             0.168            0.189          0.346          0.365         0.512
+Shedding fixed 0.5                     23.99     0.5000             0.168            0.169          0.265          0.574         0.247
+Shedding fixed 2.0                     34.11     2.0000             0.168            0.177          0.082          0.654         0.212
+  Rows labeled “Shedding fixed” hold the shedding rate at the stated value while the other parameters are refitted. DTC, disseminated-
+  tumor-cell prevalence at month 120 (month 12 in the scenario so labeled). Scenario sponge_fit freezes the checkpoint at the main-fit
+  value.
+
+  All 16 scenarios were recalibrated from scratch (Table 7). The 32 parameter and log files were byte-identical
+  to those of the preceding run (all 144 compared parameters and fit values identical), including all 136 iterate-
+  level updates (119 iterate steps and 17 best-iterate selections, 2 of them in the preflight’s miniature calibration)
+  that now passed through the update sequence (§3.10). The public targets neither require nor reject the sponge:
+  the composite loss was 4.64 with the default sponge ON and 5.02 with it OFF, and when only the sponge
+  circulation gate was fitted to the ever-dormant target it moved to 0.076 (default 0.10) with loss 5.47. Removing
+  patient-level heterogeneity raised the loss to 29.5, because without it the model cannot produce the observed
+  multi-organ fraction (0.130 against 0.608); the MSK-MET multi-organ counts therefore identify the
+  heterogeneity parameter. Using MetMap penetrance as a colonization prior raised the loss to 36.4, and
+  MetMap was therefore kept for validation only (§3.9). Fixing the shedding rate gave an interior optimum in the
+  loss profile (Figure 1C): 11.4, 5.0, 9.4, 24.0 and 34.1 at 0.01, 0.034 (free), 0.1, 0.5 and 2.0 per month. The
+  minimum at the free fit does not depend on the multi-organ term: without it the same five values were 6.3, 1.1,
+  4.1, 8.9, 20.3. Shedding is therefore only partly identified by the public data, though better than under
+  incidence data alone.
+
+
+
+
+                                                                    10
+Figure 1. Calibration fit. (A) Cumulative incidence targets (diamonds; grey bars show the stated range) and main-fit model values
+(circles with Wilson 95% CIs; 20,000 runs per type). (B) Pooled targets (dashed) and values for the main fit and three sponge
+variants. (C) Composite loss as a function of a fixed shedding rate, with and without the multi-organ term (the free fit is marked).
+
+
+
+
+Figure 2. Distribution of lesions across the four model organs for each tumor type: MSK-MET involvement proportions
+(renormalized over the four model organs; grey), the main-fit model (blue; 20,000 runs per type) and MetMap penetrance
+(orange; renormalized over available organs, with no MetMap value for prostate lymph). TVD, total variation distance between
+MSK-MET and model.
+
+Table 8. Fitted parameter values.
+Parameter                                    Preceding          Main fit           Sponge default      Sponge gate fit    Sponge
+                                             calibration        (sponge OFF)                                              clearance 0.05
+Shedding rate s (per month)                  0.02121            0.03389            0.03372             0.05529            0.06579
+Heterogeneity shape k                        —                  0.16807            0.16807             0.08235            0.08235
+Circulating clearance probability c          0.01213            0.01098            0.02866             0.01780            0.00100
+Checkpoint threshold θ                       0.65000            0.64825            0.64749             0.64825            0.64985
+Seeding threshold                            0                  0                  0                   0.03379            0
+Sponge circulation gate                      —                  —                  0.10000             0.07631            0.10000
+Sponge clearance                             —                  —                  0                   0                  0.05
+Reawakening scale, Prostate                  0.0271             0.0101             0.0254              0.0142             0.0143
+Reawakening scale, ER+ breast                0.1426             0.0794             0.3029              0.1310             0.2999
+Reawakening scale, Lung                      2.1639             1.4735             7.4488              2.5123             10.2102
+Reawakening scale, Melanoma                  0.3014             0.1487             0.5711              0.2284             0.5225
+Reawakening scale, Colorectal                0.9854             0.4116             1.8595              0.5811             1.7025
+Organ permissiveness and arrival values for every scenario are listed in the calibration parameter table. The preceding calibration had no
+patient-level heterogeneity and fitted organ shares to the same MSK-MET proportions.
+
+3.3 Baseline behavior: sponge OFF versus ON
+At the calibrated parameters with the sponge OFF (8,000 runs; 1,600 per type), a mean of 4.19 cells were shed
+per run and 37.6% of shed cells had been cleared by month 120. An overt lesion occurred in 17.2% of runs
+(95% CI 16.4–18.1%), a dormant cell was alive in 22.0% (21.1–22.9%) and 73.6% (72.6–74.5%) had neither;
+the median first overt lesion appeared in month 51. With the default sponge ON (9,000 runs; 1,800 per type)
+the corresponding values were 13.3% (12.7–14.1%), 23.6% (22.8–24.5%) for dormant cells, a reservoir
+
+                                                                   11
+(dormant or sponge-held cell) in 32.6% (31.6–33.5%), 66.7% (65.8–67.7%) eliminated and a median first
+overt lesion in month 62. The mean number of cells held in the sponge at month 120 was 0.90, and 4.01 cells
+per run were absorbed during follow-up; the fraction of shed cells cleared fell to 32.9%.
+On the 8,000 common runs, switching the sponge ON changed P(overt) by −0.039 (95% CI −0.044 to −0.034),
+P(dormant) by +0.018 (+0.014, +0.023), P(reservoir) by +0.108 (+0.102, +0.115) and P(eliminated) by −0.071
+(−0.076, −0.065) (Table 9; Figure 3). The sign and rough size of these effects were the same in every tumor
+type: P(overt) fell in each, and the elimination probability fell in each, because cells held in the sponge count
+as residual. The ON state therefore trades fewer overt lesions for a larger reservoir and fewer fully clean runs.
+The median first overt lesion moved from month 51 to 62.
+Table 9. Baseline outcomes at month 120, sponge OFF versus ON, by tumor type.
+ Type            P(overt)   ON       Paired difference   P(resid.)    ON      Paired difference   P(elim.)   ON       Paired difference
+                 OFF                 (95% CI)            OFF                                      OFF
+ Prostate        5.2%       2.9%     −0.026 (−0.034,     25.4%        33.0%   +0.079 (+0.066,     74.4%      67.0%    −0.078 (−0.091,
+                                     −0.017)                                  +0.092)                                 −0.064)
+ ER+ breast      16.2%      10.8%    −0.049 (−0.061,     23.6%        32.2%   +0.089 (+0.075,     73.8%      67.6%    −0.066 (−0.078,
+                                     −0.038)                                  +0.104)                                 −0.053)
+ Lung            23.9%      20.5%    −0.029 (−0.040,     17.7%        31.2%   +0.139 (+0.122,     72.8%      66.8%    −0.063 (−0.076,
+                                     −0.019)                                  +0.156)                                 −0.050)
+ Melanoma        18.3%      14.4%    −0.043 (−0.054,     22.6%        33.7%   +0.111 (+0.096,     73.9%      65.9%    −0.080 (−0.093,
+                                     −0.033)                                  +0.126)                                 −0.068)
+ Colorectal      22.4%      18.0%    −0.046 (−0.057,     20.5%        32.7%   +0.124 (+0.108,     72.9%      66.3%    −0.066 (−0.079,
+                                     −0.034)                                  +0.140)                                 −0.054)
+ Pooled          17.2%      13.3%    −0.039 (−0.044,     22.0%        32.6%   +0.108 (+0.102,     73.6%      66.7%    −0.071 (−0.076,
+                                     −0.034)                                  +0.115)                                 −0.065)
+P(resid.) = P(reservoir). Differences are on common (type, seed) runs (1,600 per type); the sponge-OFF reservoir is the dormant-cell
+probability.
+
+The three recalibrated sponge variants, paired against sponge OFF, gave the same direction for P(overt):
+default sponge −0.010 (−0.015, −0.006), fitted circulation gate −0.034 (−0.039, −0.029) and sponge clearance
+0.05 −0.030 (−0.036, −0.024). They differed for P(eliminated): −0.059 (default), +0.017 (fitted gate) and
++0.036 (clearance), so a buffer that also removes held cells, or a refit that raises shedding, can raise
+elimination, whereas a pure buffer lowers it. Median first overt months were 53.5, 43 and 37.5 in these variants
+(their mean shedding is 4.14, 6.86 and 8.08 cells per run). The ranking of tumor types by overt incidence was
+Lung > Colorectal > Melanoma > ER+ breast > Prostate in the preceding calibration and in every variant
+except the clearance variant, which swapped melanoma and ER+ breast (Spearman against TCGA new-tumor
+events 0.2 instead of 0.6); the earlier hand-set parameterization had ranked prostate first (−0.7 against TCGA
+new-tumor events). The main ranking has a Spearman coefficient of 0.6 against both the SEER distant-stage
+percentage and the TCGA new-tumor events (§3.9).
+
+
+
+
+Figure 3. Baseline outcomes at month 120 by tumor type with the sponge OFF (blue) and ON (orange): (A) probability of any
+overt lesion; (B) probability of a residual reservoir (dormant cell with the sponge OFF; dormant or sponge-held cell with it ON);
+(C) probability of elimination. Wilson 95% CIs; 1,600 (OFF) and 1,800 (ON) runs per type.
+
+
+
+
+                                                                     12
+  3.4 Single-parameter dose–response and the elimination ceiling
+  Table 10. Highest P(eliminated) reached over each single-parameter grid.
+Parameter                                  Strongest grid value         Maximum P(eliminated),            Maximum P(eliminated),
+                                           (OFF / ON)                   sponge OFF                        sponge ON
+Shedding rate                              0                            1.000 (0.998–1.000)               1.000 (0.998–1.000)
+Checkpoint threshold                       0.948                        1.000 (0.998–1.000)               0.761 (0.744–0.778)
+Dormant-cell clearance                     100                          0.974 (0.967–0.979)               0.732 (0.714–0.749)
+Global organ permissiveness                0.1                          0.862 (0.848–0.875)               0.723 (0.705–0.740)
+Circulating-cell clearance                 40                           0.786 (0.770–0.802)               0.764 (0.747–0.780)
+Dormancy maintenance                       1                            0.750 (0.732–0.766)               0.675 (0.657–0.693)
+Preferred-organ permissiveness             0.5 / 0.2                    0.750 (0.732–0.766)               0.687 (0.669–0.705)
+Colonization barrier                       0.5                          0.750 (0.732–0.766)               0.673 (0.654–0.691)
+Sponge clearance (kill) (sponge ON only)   0.5                          —                                 0.775 (0.758–0.791)
+Sponge circulation gate (sponge ON only)   0                            —                                 0.740 (0.722–0.757)
+Sponge permeability (sponge ON only)       1                            —                                 0.720 (0.702–0.737)
+  2,500 runs per condition (500 per type); Wilson 95% CIs. Neutral baselines: 0.740 (OFF) and 0.671 (ON). Shedding ×0 removes all cells
+  and gives 1.000 in both states.
+
+  With the sponge OFF, parameters that act at establishment or after seeding could drive the probability of
+  elimination to near 1 (Figure 4; Table 10): raising the checkpoint threshold to 0.948 gave 1.000, dormant-cell
+  clearance ×100 gave 0.974 (0.967–0.979) and global permissiveness ×0.1 gave 0.862. With the sponge ON the
+  same settings reached only 0.761, 0.732 and 0.723 respectively, an elimination ceiling of about 0.72–0.76
+  (0.764 with circulating-cell clearance ×40, and 0.775 when the sponge itself clears held cells at 0.5, which
+  removes them). Circulating-cell clearance ×40 reached 0.764 ON and 0.786 OFF, and the parameters that act
+  only after seeding on dormant cells (dormancy maintenance, colonization barrier, preferred-organ
+  permissiveness) did not raise elimination beyond the neutral baseline of 0.740 to more than 0.750. The
+  shedding rate, which acts upstream of the sponge, was not capped: at ×0.02 P(eliminated) was 0.972 with the
+  sponge ON (0.965–0.978) and 0.989 OFF. The ceiling is therefore a property of cells that reach the sponge.
+  The ceiling is explained by cells parked in the sponge. With the sponge ON, the share of runs whose only
+  survivors were sponge-held cells was 0.248 (0.231–0.265) for dormant-cell clearance ×100, 0.238 (0.222–
+  0.255) for checkpoint threshold 0.948 and 0.169 (0.155–0.184) for dormant-cell clearance ×20 (2,500 runs
+  each), against P(overt) of 0.015, 0.000 and 0.064; sponge-held circulating cells numbered 0.64–0.67 per run on
+  average, and sponge-held dormancy-exit attempts 0.00–0.05 per run. These sponge-held-only survivors
+  account for the gap between the ON and OFF ceilings.
+
+
+
+
+                                                                   13
+Figure 4. Probability of elimination as a function of six core parameters with the sponge OFF (blue) and ON (orange); 500 runs
+per type (2,500 per condition); bands show Wilson 95% CIs and dotted lines the neutral baselines. For permissiveness the axis is
+reversed so that stronger perturbations are to the right.
+
+The establishment-checkpoint threshold acted on all outcomes at once (checkpoint profile, 17 values, 2,000
+runs each). Raising the threshold from 0.30 to 0.70 lowered P(overt) from 0.259 to 0.133 with the sponge OFF
+and from 0.209 to 0.097 ON, raised P(eliminated) from 0.615 to 0.779 OFF but only from 0.612 to 0.682 ON
+(the sponge caps the gain), and lowered the ever-dormant fraction from 0.987 to 0.223 (OFF), passing through
+0.373 at the fitted value 0.65. The steep dependence of the ever-dormant fraction on this threshold is why it
+identifies that parameter in calibration.
+
+3.5 Sponge parameters, capacity and saturation
+Sweeping the six sponge parameters (Figure 5) showed that the sponge’s effect on overt disease is governed
+mainly by the dormancy-exit gate and permeability, and its effect on elimination by the circulation gate and
+clearance. Closing the dormancy-exit gate (0) versus fully opening it (1.0) changed P(overt) from 0.163 to
+0.042 with P(eliminated) unchanged (0.672 versus 0.671) and the median first overt month from 52 to 88:
+dormancy-exit attempts that would have colonized are held instead. Opening the circulation gate from 0 to 0.9
+lowered P(eliminated) from 0.740 to 0.598. Permeability from 0.002 to 1.0 raised P(eliminated) from 0.636 to
+0.720 and P(overt) from 0.100 to 0.157 (faster release means less holding and less protection but fewer
+retained cells), and clearance of held cells up to 0.5 raised P(eliminated) to 0.775 (the highest of any sponge
+parameter) while lowering P(overt) to 0.093. Capacity (1–448) and deformability (0–1) had no visible effect in
+this sweep at 500 seeds per type (P(overt) 0.141 to 0.135), which motivated the saturation experiment below.
+The ever-dormant fraction was non-monotonic in the circulation gate: +0.0123 for gate 0.1 versus 0 (95% CI
++0.0063 to +0.0186) and +0.0487 (+0.0413 to +0.0571) for 0.1 versus 0.9, with values 0.3844, 0.3888, 0.3931,
+0.3967, 0.3889, 0.3653 and 0.3480 at gates 0, 0.01, 0.03, 0.1, 0.3, 0.6 and 0.9. A low gate raises the fraction of
+cells that become dormant, and a high gate holds cells before they can; this is why the calibration, asked to
+raise the ever-dormant fraction, moved the gate down (0.076) rather than up.
+
+
+
+
+                                                              14
+     Figure 5. Dependence of P(eliminated) (blue) and P(overt) (orange) on six sponge parameters (sponge ON; 2,500 runs per
+     condition; bands are Wilson 95% CIs). Dotted lines: default sponge ON; dashed lines: sponge OFF.
+
+     At the calibrated load the sponge is far from saturation: the mean peak fill of the circulation reservoir was
+     0.085–0.101 of capacity across tumor types and that of the organ reservoirs at most 0.011, with no run
+     reaching the hard cap (300 runs per type). Capacity was then examined at 9,000–10,000 runs per condition and
+     four shedding loads (×1, ×4, ×16 and ×64). Against the default capacity of 40, a capacity of 2 raised P(overt)
+     by +0.0067 (+0.0041 to +0.0093) at ×1 and by +0.0087 (+0.0056 to +0.0115) at ×4, and a capacity of 448
+     raised it by +0.0045 at ×16 (+0.0019 to +0.0073) and +0.0120 at ×64 (+0.0089 to +0.0154); full deformability
+     versus none raised it by +0.0053 at ×64 (+0.0030 to +0.0076). At ×1 a capacity of 448 lowered P(overt) by
+     0.0020 (−0.0038 to −0.0003). All effects were ≤ 0.012 in magnitude and small against the sponge ON/OFF
+     effect at baseline (0.039; Table 11 lists the OFF and ON values at each load). Capacity effects are therefore
+     real but small, and at ×16 both a small and a large capacity were worse than the default (both +0.005), a
+     shallow interior optimum; at ×64 only the large-capacity side was resolved. The mechanism is visible in the
+     held-cell counts: a large capacity stores and later releases a larger pool (mean held cells at ×64: 30.1 at
+     capacity 448 versus 5.9 at 40), whereas a small capacity overflows its hard cap (the circulation reservoir
+     reached the cap in 34% of runs at capacity 2 and ×1, and in 66% at ×64).
+     Table 11. Sponge capacity and saturation (paired differences in P(overt), sponge ON).
+Sheddin      P(overt)    P(overt) ON,   Capacity 2 − 40         Capacity 448 − 40      Deform. 1 − 0        Held cells, cap.   Runs at hard cap
+g load       OFF         capacity 40                                                                        40 / 448           (circulation), cap.
+                                                                                                                               2 / 40 / 448
+×1           0.172       0.133          +0.0067 (+0.0041,       −0.0020 (−0.0038,      −0.0006 (−0.0017,    0.90 / 1.20        34% / 0% / 0%
+                                        +0.0093)                −0.0003)               +0.0006)
+×4           0.298       0.253          +0.0087 (+0.0056,       −0.0003 (−0.0023,      +0.0006 (−0.0008,    2.33 / 4.82        47% / 0% / 0%
+                                        +0.0115)                +0.0017)               +0.0020)
+×16          0.403       0.354          +0.0050 (+0.0017,       +0.0045 (+0.0019,      +0.0014 (−0.0006,    4.00 / 14.66       58% / 2% / 0%
+                                        +0.0082)                +0.0073)               +0.0035)
+×64          0.457       0.399          +0.0029 (−0.0005,       +0.0120 (+0.0089,      +0.0053 (+0.0030,    5.93 / 30.07       66% / 11% / 0%
+                                        +0.0066)                +0.0154)               +0.0076)
+     Paired on the same seeds; 9,000 (×1) or 10,000 (other loads) runs per condition. Hard cap = 3 × capacity. Held cells are the mean number
+     at month 120.
+
+
+
+
+                                                                       15
+  Figure 6. Saturation. (A) Paired differences in P(overt) against the default capacity of 40 (capacity 2 and 448) and for
+  deformability 1 versus 0, by shedding load, with 95% CIs. (B) Mean sponge-held cells at month 120 by capacity (default
+  deformability). (C) Fraction of runs in which the circulation reservoir reached its hard cap.
+
+  3.6 Parameter pairs and interactions
+  Of 192 pairwise comparisons of P(eliminated) (pairs of settings of two different parameters, two values per
+  parameter: core parameters with the sponge OFF and ON, and sponge parameters with it ON), 22 showed a
+  resolved additive interaction (|z| > 3): 15 positive (synergistic by the additive definition) and 7 negative; 7 of
+  the 56 OFF pairs and 15 of the 136 ON pairs (Table 12). The preceding run, at 300 seeds per type, resolved 8
+  of 192. The four negative interactions with the sponge OFF all occurred where the combined probability of
+  elimination was 0.96–1.000 (for example shedding ×0.25 with checkpoint threshold 0.848: observed 0.9975
+  against an additive expectation of 1.124), and their Bliss excesses were at most 0.021 in magnitude. The
+  additive measure is bounded by a ceiling at 1.0; these are most plausibly saturation of a bounded probability
+  and not biological antagonism. The three negative interactions with the sponge ON lay at combined
+  probabilities of 0.63–0.72, below the sponge ceiling.
+  The strongest effect was a synergy with the sponge ON: closing the circulation gate (0) together with
+  checkpoint threshold 0.848 gave P(eliminated) 0.988, against 0.736 and 0.723 for the single changes and 0.667
+  for the ON baseline (additive interaction +0.197, z = 22.0; Bliss excess +0.061). Only three of the 22 resolved
+  interactions had a positive Bliss excess, this one and two OFF pairs with excess ≤ 0.003. One pair changed
+  sign with the sponge state: circulating clearance ×10 with threshold 0.848 had an additive interaction of −0.023
+  (z −3.0) OFF and +0.040 (z +4.1) ON. This pair therefore illustrates that the same combination can interact
+  differently depending on whether the buffer is present, with the usual caveat that the OFF value is near the
+  ceiling.
+  Table 12. The 22 resolved interactions in P(eliminated) (|z| > 3).
+Pair (A + B)                                              Sponge    P₀      P(A)    P(B)    P(A+B)   Additive      z       Bliss
+                                                                                                     interaction           excess
+dormant clearance ×20 + colonization barrier 0.5          OFF       0.736   0.872   0.744   0.932    +0.051        +5.4    −0.035
+global permissiveness ×0.6 + checkpoint threshold 0.748   OFF       0.736   0.786   0.847   0.945    +0.048        +5.2    −0.022
+dormant clearance ×20 + dormancy maintenance 0.9          OFF       0.736   0.872   0.743   0.924    +0.045        +4.7    −0.043
+shedding ×0.25 + dormant clearance ×20                    OFF       0.736   0.871   0.872   0.962    −0.045        −4.8    −0.021
+global permissiveness ×0.4 + checkpoint threshold 0.848   OFF       0.736   0.813   0.988   1.000    −0.065        −8.8    +0.002
+dormant clearance ×20 + checkpoint threshold 0.848        OFF       0.736   0.872   0.988   0.999    −0.125        −17.1   +0.001
+shedding ×0.25 + checkpoint threshold 0.848               OFF       0.736   0.871   0.988   0.998    −0.126        −17.2   −0.001
+sponge circulation gate 0 + checkpoint threshold 0.848    ON        0.667   0.736   0.723   0.988    +0.197        +22.0   +0.061
+sponge circulation gate 0 + dormant clearance ×20         ON        0.667   0.736   0.715   0.879    +0.095        +9.7    −0.046
+sponge circulation gate 0 + checkpoint threshold 0.748    ON        0.667   0.736   0.695   0.848    +0.084        +8.7    −0.072
+sponge clearance 0.1 + checkpoint threshold 0.848         ON        0.667   0.747   0.723   0.887    +0.085        +8.5    −0.043
+sponge permeability 0.5 + checkpoint threshold 0.848      ON        0.667   0.709   0.723   0.847    +0.082        +8.3    −0.073
+sponge permeability 0.5 + dormant clearance ×20           ON        0.667   0.709   0.715   0.824    +0.067        +6.7    −0.093
+sponge clearance 0.1 + checkpoint threshold 0.748         ON        0.667   0.747   0.695   0.833    +0.059        +6.1    −0.089
+sponge clearance 0.1 + dormant clearance ×20              ON        0.667   0.747   0.715   0.851    +0.057        +5.7    −0.077
+sponge permeability 0.5 + checkpoint threshold 0.748      ON        0.667   0.709   0.695   0.778    +0.041        +4.1    −0.134
+
+
+
+                                                                   16
+circulating clearance ×10 + checkpoint threshold 0.848           ON      0.667    0.713    0.723   0.808        +0.040        +4.1    −0.112
+sponge circulation gate 0 + dormant clearance ×5                 ON      0.667    0.736    0.697   0.802        +0.036        +3.7    −0.118
+sponge clearance 0.1 + dormant clearance ×5                      ON      0.667    0.747    0.697   0.806        +0.030        +3.1    −0.117
+sponge circulation gate 0.6 + dormant clearance ×20              ON      0.667    0.615    0.715   0.630        −0.032        −3.2    −0.260
+sponge circulation gate 0.6 + checkpoint threshold 0.848         ON      0.667    0.615    0.723   0.631        −0.039        −3.9    −0.262
+dormant clearance ×20 + checkpoint threshold 0.848               ON      0.667    0.715    0.723   0.724        −0.047        −4.7    −0.197
+  P₀, neutral baseline; additive interaction = P(A+B) − P(A) − P(B) + P₀; Bliss excess = P(A+B) − [1 − (1 − P(A))(1 − P(B))]. Paired runs;
+  adaptive precision.
+
+
+
+
+  Figure 7. Pair interactions in P(eliminated). (A) Additive interaction against the combined P(eliminated) for the 192 comparisons,
+  sponge OFF (blue) and ON (orange); filled symbols are resolved (|z| > 3). (B) Additive interaction with the sponge ON against
+  OFF for the 56 pairs run in both states; the pair that changed sign is labeled. (C) z-scores ranked across comparisons, with |z| = 3
+  marked.
+
+  3.7 Intervention onset and flattening of timing
+  Starting an intervention later (monthly start between 1 and 108) lowered its effect on elimination. The onset
+  dependence, the difference in P(eliminated) between a start at month 1 and a start at month 108, was much
+  smaller with the sponge ON than OFF for the three parameters that act after establishment (Table 13; Figure
+  8): checkpoint threshold +0.1, 0.099 OFF against 0.018 ON (difference 0.081, 95% CI (0.073–0.089));
+  dormant-cell clearance ×20, 0.054 (0.047–0.062); and global permissiveness ×0.4, 0.050 (0.043–0.057). The
+  colonization barrier had a small dependence (0.0051; (0.0035–0.0066)). Shedding ×0.25 was unflattened: onset
+  dependence was 0.125 OFF and 0.133 ON (difference −0.007, CI −0.016 to +0.002, includes 0), which is
+  expected because shedding acts upstream of the sponge. These estimates are consistent with those of the
+  preceding run, with confidence intervals about 2-fold narrower. The sponge-clearance setting (ON only) had
+  an onset dependence of 0.039 (0.035–0.043). P(overt) rose with later start for all interventions, and for every
+  intervention and every start month it was lower with the sponge ON than OFF (for checkpoint threshold +0.1,
+  from 0.073 to 0.162 OFF and from 0.050 to 0.123 ON; for permissiveness ×0.4, 0.017 to 0.161 OFF and 0.012
+  to 0.122 ON). A plausible reading is that, with the buffer present, part of the cells that an intervention would
+  act on is already held, so acting early gains less and delay costs correspondingly less.
+  Table 13. Onset dependence of P(eliminated) (start month 1 − start month 108).
+Intervention                            Onset dependence,         Onset dependence,         OFF − ON (flattening)        Preceding run, OFF −
+                                        sponge OFF                sponge ON                                              ON
+Checkpoint threshold +0.1               0.0992 (0.0915–0.1068)    0.0179 (0.0142–0.0217)    +0.0813 (+0.0732,            +0.0713 (+0.0560,
+                                                                                            +0.0895)                     +0.0873)
+Global permissiveness ×0.4              0.0687 (0.0622–0.0752)    0.0183 (0.0148–0.0216)    +0.0497 (+0.0430,            +0.0427 (+0.0287,
+                                                                                            +0.0570)                     +0.0560)
+Dormant clearance ×20                   0.0736 (0.0666–0.0804)    0.0190 (0.0155–0.0225)    +0.0540 (+0.0472,            +0.0573 (+0.0440,
+                                                                                            +0.0616)                     +0.0700)
+Shedding ×0.25                          0.1246 (0.1152–0.1338)    0.1330 (0.1245–0.1418)    −0.0074 (−0.0162,            −0.0033 (−0.0200,
+                                                                                            +0.0018)                     +0.0127)
+Colonization barrier 0.3                0.0056 (0.0040–0.0072)    0.0006 (0.0000–0.0010)    +0.0051 (+0.0035,            +0.0033 (+0.0000,
+                                                                                            +0.0066)                     +0.0060)
+Sponge clearance 0.05                   —                         0.0387 (0.0346–0.0429)    —                            —
+  Paired on the same seeds; 95% CIs. The sponge-clearance setting exists only with the sponge ON.
+
+
+
+                                                                       17
+  Figure 8. Effect of intervention start month on P(eliminated), sponge OFF (blue) and ON (orange), for the interventions of Table
+  13 (the sponge-clearance setting, panel F, exists only with the sponge ON); adaptive precision; bands are 95% CIs.
+
+  3.8 Optional layers
+  Table 14. Effect of each optional layer alone on the baseline.
+Layer alone              Sponge    P(overt)     Paired P(overt) difference     Loss      Paired loss difference        Outputs flagged (paired
+                                                                                                                       95% CI excludes 0)
+Extracellular matrix     OFF       0.170        −0.0022 (−0.0037, −0.0008)     7.55      +1.80 (+0.44, +3.20)          tvd_mean, loss
+                         ON        0.134        −0.0001 (−0.0016, +0.0014)     10.78     +0.32 (−1.34, +1.81)          tvd_mean
+Niche                    OFF       0.168        −0.0041 (−0.0057, −0.0026)     5.19      −0.56 (−1.81, +0.63)          cleared, pref_share
+                         ON        0.131        −0.0027 (−0.0045, −0.0008)     10.64     +0.18 (−1.51, +1.80)          cleared, pref_share
+Immune                   OFF       0.162        −0.0106 (−0.0130, −0.0083)     6.95      +1.20 (−0.25, +2.70)          p_overt, p_dorm, cleared,
+                                                                                                                       loss
+                         ON        0.123        −0.0107 (−0.0134, −0.0082)     11.73     +1.27 (−0.17, +2.78)          p_overt, p_dorm, cleared
+Secondary seeding        OFF       0.172        +0.0000 (+0.0000, +0.0000)     6.63      +0.88 (−0.04, +1.66)          p_dorm, cleared,
+                                                                                                                       pref_share, ge2_mean
+                         ON        0.134        +0.0000 (+0.0000, +0.0000)     9.62      −0.84 (−2.00, +0.16)          cleared, ge2_mean
+Materials                OFF       0.172        +0.0000 (+0.0000, +0.0000)     5.75      +0.00 (+0.00, +0.00)          —
+                         ON        0.122        −0.0117 (−0.0149, −0.0089)     12.30     +1.84 (−0.32, +3.90)          p_overt, cleared, loss
+Physics                  OFF       0.172        +0.0000 (+0.0000, +0.0000)     5.75      +0.00 (+0.00, +0.00)          —
+                         ON        0.130        −0.0037 (−0.0061, −0.0014)     12.98     +2.52 (+0.95, +4.47)          ge2_mean, loss
+Heat                     OFF       0.172        +0.0000 (+0.0000, +0.0000)     5.75      +0.00 (+0.00, +0.00)          —
+                         ON        0.134        +0.0000 (+0.0000, +0.0000)     10.46     +0.00 (+0.00, +0.00)          —
+  1,600 common seeds per type (8,000 runs). Baseline loss 5.75 (OFF; 95% CI 3.67–6.83) and 10.46 (ON). Loss is the composite
+  calibration loss on the layered output (a descriptive index, not a fit). The materials and physics layers do nothing with the sponge OFF.
+
+  Layers were not tuned: each acts through assumption-based parameters (Table 1), so the effects below are
+  descriptive. Heat was inert in all outputs, as designed (observer only; byte-identical), and materials and physics
+  changed nothing with the sponge OFF because they act through it. With the sponge ON, materials lowered
+  P(overt) by 0.012 and physics by 0.004, with the composite loss at 12.30 and 12.98 against 10.46; only the
+  physics increase was resolved (paired loss difference +2.52, CI +0.95 to +4.47). The immune layer raised the
+  cleared fraction (OFF +0.079, ON +0.068) and lowered P(overt) (−0.011 OFF, −0.011 ON). The matrix layer
+  worsened the match to MSK-MET organ proportions (mean TVD 0.047 to 0.117 OFF) and the composite loss
+  (paired difference +1.80, CI +0.44 to +3.20). Secondary seeding raised the multi-organ fraction (mean 0.479 to
+
+
+
+
+                                                                      18
+   0.571 OFF), the one term the model underfit, but did not significantly change the loss. The niche layer had the
+   lowest loss with the sponge OFF (5.19 against 5.75; not resolved).
+   Table 15. All layers together and leave-one-out.
+Configuration                       Loss,      Paired loss difference,        Paired        Loss,    Paired loss difference,   Paired
+                                    OFF        OFF                            P(overt)      ON       ON                        P(overt)
+                                                                              difference,                                      difference,
+                                                                              OFF                                              ON
+All seven layers                    7.99       +2.24 (+0.33, +4.28)           −0.0152       15.40    +4.94 (+2.52, +7.84)      −0.0249
+All except extracellular matrix     6.56       +0.81 (−1.08, +2.69)           −0.0137       14.08    +3.63 (+1.28, +6.62)      −0.0251
+All except niche                    8.99       +3.24 (+1.58, +4.92)           −0.0122       14.90    +4.44 (+2.02, +6.98)      −0.0226
+All except immune                   7.60       +1.85 (−0.04, +3.40)           −0.0065       16.20    +5.74 (+3.66, +8.43)      −0.0184
+All except secondary seeding        7.89       +2.14 (+0.23, +4.26)           −0.0152       16.97    +6.51 (+4.14, +9.43)      −0.0249
+All except materials                7.99       +2.24 (+0.33, +4.28)           −0.0152       12.42    +1.96 (−1.02, +5.42)      −0.0150
+All except physics                  7.99       +2.24 (+0.33, +4.28)           −0.0152       13.79    +3.33 (+1.22, +5.78)      −0.0227
+All except heat                     7.99       +2.24 (+0.33, +4.28)           −0.0152       15.40    +4.94 (+2.52, +7.84)      −0.0249
+   Baselines: loss 5.75 (OFF) and 10.46 (ON; 95% CI 7.67–11.96). 1,600 common seeds per type. Differences are paired against the no-
+   layer baseline; positive = worse composite fit.
+
+   With all seven layers and the sponge OFF the composite loss rose from 5.75 to 7.99, a paired difference of
+   +2.24 (95% CI +0.33 to +4.28); this is a resolved penalty that the preceding run, at 500 seeds per type, did not
+   resolve. Leaving out the extracellular-matrix layer reduced the difference to +0.81 (CI −1.08 to +2.69, loss
+   6.56), whose interval includes zero, so the penalty is attributable mainly to that layer; leaving out the niche
+   layer made it worse (+3.24; loss 8.99), so the niche layer partly offsets the others. With the sponge ON the all-
+   layer loss was 15.40 against 10.46 (difference +4.94, CI +2.52 to +7.84); leaving out secondary seeding was
+   worst (16.97) and leaving out materials best (12.42; CI −1.02 to +5.42, includes 0), so with the sponge ON
+   materials and physics (which then act) drive the penalty, and secondary seeding offsets it. All layers together
+   lowered P(overt) by 0.015 (OFF) and 0.025 (ON). Because the layers carry assumed parameters and only the
+   baseline fit is calibrated, a worse composite loss measures departure from the calibrated targets by an untuned
+   overlay, not model failure.
+
+
+
+
+   Figure 9. Layer ablation. Paired difference in the composite calibration loss against the no-layer baseline for each single layer, for
+   all layers together and for each leave-one-out configuration, with the sponge OFF (A) and ON (B); bars are paired 95% CIs
+   (positive = worse fit).
+
+
+
+
+                                                                         19
+   3.9 Robustness to calibration choices and agreement with external data
+   Table 16. Sensitivity of the single-parameter results to the calibration (no sponge; 300 seeds per type).
+Alternative calibration         Baseline P(overt)        Baseline P(eliminated)     Ever           Three strongest parameters on
+                                                                                    dormant        P(eliminated)
+Dormant clearance ×0.3          0.179 (0.161–0.200)      0.736 (0.713–0.758)        0.380          checkpoint threshold 0.798 (0.943); shedding
+                                                                                                   ×0.1; dormant clearance ×100
+Dormant clearance ×3            0.199 (0.179–0.220)      0.705 (0.682–0.728)        0.365          dormant clearance ×100 (0.999); checkpoint
+                                                                                                   threshold 0.798; shedding ×0.1
+Prevalence read at month 12     0.202 (0.182–0.223)      0.472 (0.447–0.497)        0.323          dormant clearance ×100 (0.959); checkpoint
+                                                                                                   threshold 0.798; shedding ×0.1
+Lower incidence bounds          0.152 (0.135–0.171)      0.733 (0.710–0.755)        0.383          dormant clearance ×100 (0.981); checkpoint
+                                                                                                   threshold 0.798; shedding ×0.1
+Upper incidence bounds          0.234 (0.213–0.256)      0.687 (0.663–0.710)        0.376          dormant clearance ×100 (0.928); checkpoint
+                                                                                                   threshold 0.798; shedding ×0.1
+First-site shares               0.177 (0.158–0.197)      0.730 (0.707–0.752)        0.375          dormant clearance ×100 (0.969); checkpoint
+                                                                                                   threshold 0.798; shedding ×0.1
+No patient heterogeneity        0.249 (0.228–0.272)      0.518 (0.493–0.543)        0.357          dormant clearance ×100 (0.968); checkpoint
+                                                                                                   threshold 0.798; shedding ×0.1
+MetMap colonization prior       0.113 (0.098–0.130)      0.756 (0.734–0.777)        0.328          checkpoint threshold 0.798 (0.977); dormant
+                                                                                                   clearance ×100; shedding ×0.1
+   Each alternative calibration was run through the same 24-condition sweep (baseline, shedding ×0.5/×0.1/×0, circulating clearance
+   ×3/×10/×40, dormant clearance ×5/×20/×100, dormancy maintenance 0.4/0.8/1.0, permissiveness ×0.8/×0.4/×0.1, preferred-organ
+   ×0.7/×0.3, threshold 0.598/0.698/0.798, barrier 0.1/0.3/0.7). Pairwise Spearman correlation of P(eliminated) across the 23 non-trivial
+   conditions: 0.90–0.99.
+
+   The qualitative conclusions were stable across the eight alternative calibrations (Table 16). In all eight, the
+   three strongest parameters on elimination were dormant-cell clearance ×100, checkpoint threshold 0.798 and
+   shedding ×0.1 (the order of the first two varied; the same set in every case), and the rank order of all 23
+   conditions by P(eliminated) correlated at 0.90–0.99 between calibrations. The baselines moved the most where
+   the calibration changed the target set: without patient-level heterogeneity P(overt) was 0.249 and P(eliminated)
+   0.518, as expected when every patient sheds at the same rate, and reading prevalence at month 12 gave
+   P(eliminated) 0.472.
+   External agreement was partial. The fitted organ permissiveness values and the MetMap penetrance (a cell-
+   line-based assay, not patient data) correlated with a rank coefficient between −1.0 and 0.5 by tumor type
+   (Prostate −1.0, ER+ breast −0.4, Lung +0.4, Melanoma +0.5, Colorectal −0.5; the same values for MSK-MET
+   versus MetMap, since the fitted values keep the MSK-MET organ order), and the most frequent organ in
+   MetMap was lung for all five types against bone (prostate and ER+ breast), lung (lung and melanoma) and
+   liver (colorectal) in MSK-MET, so the two sources agree on the top organ for two of five types. With only
+   three or four organs per type these correlations are descriptive. The model’s tumor-type ranking by overt
+   incidence was positively but weakly associated with the distant-stage share in SEER (+0.60) and with the
+   fraction of patients with a new tumor event in TCGA (+0.60; n = 5). This is why MetMap and the two
+   registries were kept as validation and not as fitting targets.
+
+   3.10 Reproducibility against the preceding run and the update sequence
+   Table 17. Baseline outcomes, this run versus the preceding run.
+Baseline state                     Outcome              This run (95% CI)                   Preceding run (95% CI)             Preceding value
+                                                                                                                               inside this CI
+Sponge OFF                         P(overt)             0.1722 (0.1641–0.1807)              0.1714 (0.1641–0.1789)             yes
+                                   P(eliminated)        0.7356 (0.7258–0.7452)              0.7376 (0.7289–0.7461)             yes
+Sponge ON                          P(overt)             0.1334 (0.1266–0.1406)              0.1347 (0.1281–0.1415)             yes
+                                   P(eliminated)        0.6673 (0.6575–0.6770)              0.6682 (0.6589–0.6774)             yes
+Sponge default (recalibrated)      P(overt)             0.1618 (0.1543–0.1695)              0.1623 (0.1552–0.1697)             yes
+                                   P(eliminated)        0.6784 (0.6687–0.6880)              0.6794 (0.6702–0.6885)             yes
+Gate fit                           P(overt)             0.1381 (0.1307–0.1459)              0.1380 (0.1314–0.1449)             yes
+                                   P(eliminated)        0.7526 (0.7430–0.7620)              0.7564 (0.7479–0.7647)             yes
+Clearance 0.05                     P(overt)             0.1414 (0.1335–0.1498)              0.1423 (0.1356–0.1493)             yes
+
+
+
+                                                                      20
+                                 P(eliminated)         0.7724 (0.7625–0.7821)                  0.7739 (0.7656–0.7820)          yes
+This run: 8,000 (OFF) or 9,000 (ON) runs; preceding: 10,000 runs, fixed.
+
+The baselines reproduced those of the preceding run (Table 17): sponge OFF 0.172 against 0.171, sponge ON
+0.133 against 0.135 and the paired effect −0.039 against −0.037. Of the ten baseline comparisons, the
+preceding value fell inside this run’s confidence interval in 10 (all of them). The 16 calibrations, the single-
+parameter sweeps, the sensitivity sweeps and the bookkeeping-isolation test were identical to those of the
+preceding run, and so was the type ranking in every state that exists in both runs (calibration and sensitivity
+files byte-identical; fill-gradient summaries differed only in the last floating-point digit because of summation
+order). The new results are therefore attributable to the higher precision, the unified toggle and the layers, not
+to a change in the model or the calibration. The model source hash (SHA-256) was 9ebcb639723ba074… (full
+value in the data availability statement).
+Table 18. Update-sequence log.
+            Update context                                                                                       Records
+            Calibration iterate steps and best-iterate selections (119 + 17)                                     136
+            Other calibration writes (initial parameter sets, final parameter and log files)                     52
+            Experiment parameter sets and intervention overrides registered by the harness                       85
+            Retroactive verification of earlier updates                                                          16
+            Preflight self-test (intentionally invalid inputs)                                                   2
+            Total logged updates                                                                                 291
+All 291 records verified; restore after undo exact in 291; “do it again” identical in 291; 2 corrections and 1 rejected update, all within the
+preflight self-test; 1 record in which the routine changed a value (the deliberate clamp in that self-test).
+
+The update sequence ran on all 136 calibration iterate steps and best-iterate selections, on the other calibration
+writes and on every experiment parameter set (Table 18). All 291 logged updates verified, the undo restored
+the prior state exactly in 291 records, and the repeated update was identical in 291; the only corrections (2) and
+the only rejected update (1) occurred in the preflight self-test, which contains invalid inputs on purpose. The
+routine therefore changed no value in any calibration or experiment: on this model it acted as a validator, and
+enabling it did not alter any result, which is why this run reproduces the preceding run exactly.
+
+4. Discussion
+4.1 Principal findings
+This study asked architecture and precision questions of an already-established model and did not re-test basic
+efficacy. Three results stand out. First, a saturable buffer between circulating cells and their target organs
+lowered the probability of overt disease (paired difference −0.039, 95% CI −0.044 to −0.034) while raising the
+probability of a residual reservoir (+0.108) and lowering that of complete elimination (−0.071); it delayed the
+median first overt lesion from month 51 to 62. In this model the buffer therefore trades a lower overt risk for a
+larger hidden reservoir, and it is a modulating structure, not an eliminating one. Second, the buffer capped the
+effect of every parameter that acts after cells have left the shedding compartment: the elimination ceiling with
+the sponge ON (0.72–0.76) was explained by runs whose only survivors were sponge-held cells (0.17–0.25 of
+runs), and the ceiling did not apply to the upstream shedding rate. It also flattened the dependence of the
+intervention effect on the start month for three of four post-establishment parameters (flattening 0.050–0.081
+in P(eliminated)), but not for shedding. Third, the public data constrain the model well enough for a stable
+structure (the 16 calibrations and all single-parameter sweeps reproduced the preceding run exactly) but not
+enough to separate shedding from per-cell colonization efficiency, so the quantitative baseline remains
+conditional on a calibrated, partly identified parameter set.
+Combining parameters produced a resolved interaction in 22 of 192 pairs. The most informative was the
+synergy between a closed circulation gate and a high checkpoint threshold with the sponge ON (0.988 against
+0.736 and 0.723; Bliss excess +0.061), because it shows that the sponge ceiling is not absolute; the result is
+
+
+                                                                       21
+  consistent with a reading in which fewer cells entering the sponge leave fewer sponge-held-only survivors, so
+  the ceiling lifts. Most of the other resolved interactions sit close to the bound of 1.0 and are most plausibly
+  saturation of a bounded probability. The dormancy-exit gate of the sponge had a separate role: closing it versus
+  opening it changed P(overt) from 0.163 to 0.042 with no change in elimination (0.672 versus 0.671), i.e., it
+  moves risk between the overt and held states without removing cells.
+
+  4.2 Revisions to conclusions of the preceding run
+  The higher precision (about 3- to 13-fold more seeds in the experiments that were underpowered before)
+  revised three conclusions of the preceding run and added one new result (the update sequence as a pure
+  validator), and left the rest unchanged (Table 19). The sponge ON/OFF effect, the ceiling, the onset flattening
+  and the strongest synergy were the same in direction and size and are now tightly estimated.
+  Table 19. Status of the preceding run’s conclusions.
+Topic                                  Preceding run                       This run                                             Status
+Saturation (capacity, deformability)   No outcome effect (150 seeds        Small effects, ≤ 0.012 in P(overt); capacity 2       Revised
+                                       per type)                           +0.0067 at ×1 and +0.0087 at ×4, capacity 448
+                                                                           +0.0120 at ×64
+All layers together, sponge OFF        Loss difference not resolved        Loss 7.99 against 5.75; paired difference +2.24      Revised
+                                       (500 seeds per type)                (+0.33, +4.28); mainly the extracellular-matrix
+                                                                           layer
+Resolved pair interactions in          8 of 192                            22 of 192; the new negative ones are near the        Revised (more
+P(eliminated)                                                              ceiling                                              resolved)
+Update sequence                        Not applied to calibration          Applied to every update (291 records); no value      New; pure
+                                                                           changed outside the self-test                        validator
+Baselines, ON/OFF effect, ranking,     OFF 0.171, ON 0.135; ranking        OFF 0.172, ON 0.133; ranking unchanged except        Unchanged
+calibrations                           Lung > Colorectal > Melanoma        in one sponge variant; calibrations byte-identical
+                                       > ER+ breast > Prostate
+Ever-dormant fraction versus           Non-monotonic (+0.012;              Identical (+0.0123; +0.0487)                         Unchanged
+circulation gate                       +0.049)
+Onset flattening, ceiling, strongest   Present                             Present, intervals about 2-fold narrower             Unchanged
+synergy
+
+
+
+  4.3 Interpretation of the buffer
+  The sponge is a modeling abstraction, a saturable store with gated entry, slow release and optional kill that sits
+  between the circulating compartment and the organs. We do not know whether any tissue behaves this way,
+  and every sponge parameter is an assumption. The results nonetheless have a clear structural reading. A buffer
+  that holds cells without destroying them reduces the flux of cells that reach the establishment checkpoint,
+  hence the lower overt risk and delay, but it also protects those cells from clearance in circulation and raises the
+  reservoir; consistent with this, a variant that adds clearance of held cells reached a higher elimination
+  probability. The ceiling is therefore not a failure of a given parameter but a consequence of what the buffer
+  stores. The flattening of onset dependence is the dynamic counterpart: once cells are held, the benefit of acting
+  early partly accrues through the buffer and the cost of delay is smaller. These statements concern the model
+  only and make no claim about disease or treatment.
+
+  4.4 Identifiability, targets and external agreement
+  Calibration gave a loss of 5.02 with all four incidence targets in range, and it reached the experimental ever-
+  dormant fraction that had been out of reach, through patient-level heterogeneity in shedding (k = 0.168) and
+  not through any structural change. It did not reach bone-marrow prevalence or the multi-organ fraction, which
+  cannot both be met at the same shedding rate within the incidence ranges. The profile over fixed shedding rates
+  has an interior optimum with and without the multi-organ term, and the MSK-MET multi-organ fraction
+  identifies the heterogeneity parameter (without heterogeneity the loss rises to 29.5), so shedding and
+  heterogeneity are better identified than by cumulative incidence alone, though not fully. The model
+  underrepresents the clustering of lesions in the same patient (model median odds ratio 1.14 against 3.16), and it
+
+
+                                                                      22
+agrees with MetMap on the top organ for two of five types; these are not fitted quantities and should be viewed
+as limits of validity.
+
+4.5 Data access and process
+Two sources were skipped after one re-check each and were not bypassed: MetaTropismDB (HTTP 500 or
+timeout) and the DepMap MetMap direct download (HTTP 403). MetMap was used from the supplementary
+files of the original publication, as before. The preflight, the stop rule and the unified toggle did what they
+were built for: the stop rule removed the need to choose seed numbers by hand, with every adaptive condition
+reaching the precision target within its cap; no later stage failed after the preflight passed; and the toggle gave
+identical outputs to the earlier configuration form. We note, as a limit of the process, that the toggle was made
+live after the first experiments had been launched, and that the identity was verified on 100 runs for each of
+three configurations rather than for all experiments.
+
+5. Limitations
+   Toy model. The cascade is an agent-based abstraction with hand-chosen structure: shedding continues for
+    120 months without a shutoff, there is no growth kinetics or spatial structure, an “overt lesion” is a
+    colonization event and not a detected lesion, and tumor types share structure. The sponge parameters and
+    all layer parameters are assumptions without a published value.
+   Untuned layers. The seven optional layers were not calibrated; their effects (§3.8) are descriptive and
+    depend on their assumed parameters. A worse composite loss under a layer shows departure of an untuned
+    overlay from the calibrated targets and not a deficiency of the layer concept.
+   Derived and assumed targets. Some calibration targets are derived or assumed (for example the ER+ breast
+    0.15 target is derived from recurrence-risk data and the colorectal target is anchored to stage II colon
+    recurrence, which is not distant-only), and each carries a range. Organ shares are single-site collapses of
+    non-exclusive data from selected cohorts. The fitted values lie inside the ranges, so the ranges are what the
+    data support.
+   Partly identified shedding. The profile over fixed shedding rates shows an interior optimum, but shedding
+    is only partly separated from per-cell colonization efficiency; the calibrated shedding is a shared value for
+    all types, fitted partly to one breast-cancer prevalence estimate that is mapped to month 120. Two targets
+    (bone-marrow prevalence and the multi-organ fraction) are not matched.
+   Co-occurrence and external agreement. Site co-occurrence is underrepresented by the model, and
+    agreement with MetMap (a cell-line assay, with three or four organs per type) is weak; neither was a
+    fitting target.
+   Precision and statistics. Precision ≤ 0.01 applies to the adaptive experiments only; the fixed experiments
+    (single parameters, checkpoint profile, sensitivity) have half-widths of 0.019–0.025. Confidence intervals
+    reflect Monte Carlo error only, not parameter or structural uncertainty. Pooled estimates weight the five
+    tumor types equally and do not represent a population mixture. The pair-interaction analysis (192
+    comparisons, |z| > 3) was not corrected for multiplicity, and additive interactions are bounded by the
+    ceiling of 1.0.
+   Scope. All results are conditional on the main calibrated parameter set (the sensitivity sweeps cover single
+    parameters only), concern a computational model, and imply no clinical recommendation.
+
+6. Conclusion
+In a stochastic cascade model calibrated to public cohort and experimental data, a saturable buffer between
+circulating cells and organs lowered the probability of overt metastasis (17.2% to 13.3%) and delayed it, at the
+cost of a larger residual reservoir and a lower probability of complete elimination. The buffer capped the
+elimination probability reachable by any single parameter that acts after shedding (to 0.72–0.76), flattened the
+
+
+                                                        23
+dependence of the intervention effect on its start month, and showed a resolved synergy when its entry gate
+was closed together with a high establishment threshold. Capacity and deformability had small but resolved
+effects, optional domain layers affected the composite fit mostly through the extracellular-matrix layer without
+the buffer and through materials and physics with it, and a validation-only update sequence changed no value.
+The results reproduced those of a preceding run, which they refine with tighter estimates. They are conclusions
+about a computational model, not about disease or treatment.
+
+Data and code availability
+The calibrated parameters and logs for the 16 scenarios, the rebuilt target files, per-condition summaries (770
+conditions), compressed per-run records (3,820,500 runs), audit logs, the preflight record, the update-sequence log,
+the source and licence documentation, and the model source (SHA-256
+9ebcb639723ba074bb3199298f3fd220a2aa37857d9981b6ef31af15a797ca78) are held by the author and are
+available on request. MSK-MET data are available from cBioPortal (study msk_met_2021) [8]. The scripts used for
+this manuscript (analysis_v5.py, build_v5.py, verify_raw_v5.py) regenerate every figure and number from those
+files.
+
+References
+1. Chambers AF, Groom AC, MacDonald IC. Dissemination and growth of cancer cells in metastatic sites. Nat Rev Cancer.
+     2002;2(8):563–572. doi:10.1038/nrc865. PMID 12154349.
+2. Massagué J, Obenauf AC. Metastatic colonization by circulating tumour cells. Nature. 2016;529(7586):298–306.
+    doi:10.1038/nature17038. PMID 26791720.
+3. Lambert AW, Pattabiraman DR, Weinberg RA. Emerging biological principles of metastasis. Cell. 2017;168(4):670–691.
+     doi:10.1016/j.cell.2016.11.037. PMID 28187288.
+4. Luzzi KJ, MacDonald IC, Schmidt EE, Kerkvliet N, Morris VL, Chambers AF, et al. Multistep nature of metastatic
+     inefficiency: dormancy of solitary cells after successful extravasation and limited survival of early micrometastases. Am J
+     Pathol. 1998;153(3):865–873. doi:10.1016/S0002-9440(10)65628-3. PMID 9736035.
+5. Braun S, Vogl FD, Naume B, Janni W, Osborne MP, Coombes RC, et al. A pooled analysis of bone marrow micrometastasis
+     in breast cancer. N Engl J Med. 2005;353(8):793–802. doi:10.1056/NEJMoa050434. PMID 16120859.
+6. Meng S, Tripathy D, Frenkel EP, Shete S, Naftalis EZ, Huth JF, et al. Circulating tumor cells in patients with breast cancer
+    dormancy. Clin Cancer Res. 2004;10(24):8152–8162. doi:10.1158/1078-0432.CCR-04-1110. PMID 15623589.
+7. Pan H, Gray R, Braybrooke J, Davies C, Taylor C, McGale P, et al. 20-year risks of breast-cancer recurrence after stopping
+     endocrine therapy at 5 years. N Engl J Med. 2017;377(19):1836–1846. doi:10.1056/NEJMoa1701830. PMID 29117498.
+8. Nguyen B, Fong C, Luthra A, Smith SA, DiNatale RG, Nandakumar S, et al. Genomic characterization of metastatic patterns
+     from prospective clinical sequencing of 25,000 patients. Cell. 2022;185(3):563–575.e11. doi:10.1016/j.cell.2022.01.003.
+     PMID 35120664. Data: cBioPortal study msk_met_2021; Zenodo record 5801902.
+9. Riihimäki M, Thomsen H, Sundquist K, Sundquist J, Hemminki K. Clinical landscape of cancer metastases. Cancer Med.
+     2018;7(11):5534–5542. doi:10.1002/cam4.1697. PMID 30328287.
+10. Altrock PM, Liu LL, Michor F. The mathematics of cancer: integrating quantitative models. Nat Rev Cancer.
+     2015;15(12):730–745. doi:10.1038/nrc4029. PMID 26597528.
+11. Aguirre-Ghiso JA. Models, mechanisms and clinical evidence for cancer dormancy. Nat Rev Cancer. 2007;7(11):834–846.
+     doi:10.1038/nrc2256. PMID 17957189.
+12. Berkel C, Cacan E. Metastases from metastases: comparative metastatic potential of human cancer cell lines originated from
+     primary tumors or metastases in various tissues. J Cell Commun Signal. 2021;15(3):461–464. doi:10.1007/s12079-021-
+     00617-3. PMID 33861422.
+13. Jin X, Demere Z, Nair K, Ali A, Ferraro GB, Natoli T, et al. A metastasis map of human cancer cell lines. Nature.
+     2020;588(7837):331–336. doi:10.1038/s41586-020-2969-2. PMID 33299191.
+14. Wu S, Zhang J, Wang Y, Qin X, Zhang Z, Lu Z, et al. metsDB: a knowledgebase of cancer metastasis at bulk, single-cell and
+     spatial levels. Nucleic Acids Res. 2025;53(D1):D1427–D1434. doi:10.1093/nar/gkae916. PMID 39436035.
+
+
+
+
+                                                                24
+15. Liu J, Lichtenberg T, Hoadley KA, Poisson LM, Lazar AJ, Cherniack AD, et al. An integrated TCGA pan-cancer clinical data
+     resource to drive high-quality survival outcome analytics. Cell. 2018;173(2):400–416.e11. doi:10.1016/j.cell.2018.02.052.
+     PMID 29625055.
+16. Cerami E, Gao J, Dogrusoz U, Gross BE, Sumer SO, Aksoy BA, et al. The cBio cancer genomics portal: an open platform for
+     exploring multidimensional cancer genomics data. Cancer Discov. 2012;2(5):401–404. doi:10.1158/2159-8290.CD-12-
+     0095. PMID 22588877.
+17. Gao J, Aksoy BA, Dogrusoz U, Dresdner G, Gross B, Sumer SO, et al. Integrative analysis of complex cancer genomics and
+     clinical profiles using the cBioPortal. Sci Signal. 2013;6(269):pl1. doi:10.1126/scisignal.2004088. PMID 23550210.
+18. National Cancer Institute. SEER Cancer Stat Facts: Prostate Cancer; Female Breast Cancer; Lung and Bronchus Cancer;
+     Melanoma of the Skin; Colorectal Cancer. SEER 21 registries (excluding IL), 2016–2022. https://seer.cancer.gov/statfacts/
+     (pages prost, breast, lungb, melan, colorect). Accessed 26 November 2026.
+19. Giulietti M, Bastianoni M, Cecati M, Ruzzo A, Bracci M, Malavolta M, et al. MetaTropismDB: a database of organ-specific
+     metastasis induced by human cancer cell lines in mouse models. Database (Oxford). 2020:baaa100.
+     doi:10.1093/database/baaa100. PMID 33238004.
+20. Stensland KD, Caram MEV, Herr DJ, Burns JA, Baker L, Kim HM, et al. National long-term survival estimates after radical
+     prostatectomy for prostate cancer. Urology. 2024;184:135–141. doi:10.1016/j.urology.2023.10.018. PMID 37951360.
+21. Potter AL, Costantino CL, Suliman RA, Haridas CS, Senthil P, Kumar A, et al. Recurrence after complete resection for non-
+     small cell lung cancer in the National Lung Screening Trial. Ann Thorac Surg. 2023;116(4):684–692.
+     doi:10.1016/j.athoracsur.2023.06.004. PMID 37356517.
+22. Nors J, Iversen LH, Erichsen R, Gotschalck KA, Andersen CL. Incidence of recurrence and time to recurrence in stage I to III
+     colorectal cancer: a nationwide Danish cohort study. JAMA Oncol. 2024;10(1):54–62. doi:10.1001/jamaoncol.2023.5098.
+     PMID 37971197.
+
+
+
+
+                                                              25
+
