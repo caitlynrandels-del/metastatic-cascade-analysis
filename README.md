@@ -6,6 +6,14 @@ Independent research by Caitlyn Randels, November 2026.
 
 **Speculative modeling only. No clinical claims.**
 
+**License:** MIT (see LICENSE)
+
+## Formatted PDFs (Google Drive)
+
+- [bioRxiv-style main manuscript](https://drive.google.com/file/d/1oemAvTDNjGyeI8_UFkKQhXay1sP5tWDw/view?usp=drivesdk)
+- [Complete study with all breakdowns and key code](https://drive.google.com/file/d/1OlvTYZIMGEumSyr22Mdq2uIpvbqe1BZT/view?usp=drivesdk)
+- [Original main analysis PDF](https://drive.google.com/file/d/1OGOWT2Z-QMGSfIVWP_Ub5pybzkIcz7ni/view?usp=drivesdk)
+
 ## Status (27 Nov 2026)
 `metastatic_cascade_model.py` is **superseded**: it has the sponge compartment but no Oroboro loop. That means no polarity mesh, consensus, Levy feedback, deterministic reconciliation or PrinciplesGate. It is kept for history. The native model, with every Oroboro component in one loop, is [Oroboro/research/metastasis-native](https://github.com/caitlynrandels-del/Oroboro/tree/main/research/metastasis-native). The v1 and v2 papers below predate that pipeline.
 
